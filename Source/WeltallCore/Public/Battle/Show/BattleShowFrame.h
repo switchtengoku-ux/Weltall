@@ -5,6 +5,7 @@
 #include "Foundation/Types.h"
 #include "Graphics/GteMatrix.h"
 #include "Graphics/MdlModel.h"
+#include "Graphics/Sprite.h"
 #include "Graphics/SpriteDrawing.h"
 #include "Menu/MenuPrimitive.h"
 
@@ -64,6 +65,8 @@ namespace Weltall
 		uint64 FrameKey = 0;
 		uint64 FrameShape = 0;
 		uint64 FrameLoose = 0;
+		/** The frame's parts, named (FrameKey) once the frame's sprite uploads are in VRAM (FBattleShow::DisplayFrame). */
+		std::vector<FSpritePart> FrameParts;
 		FSpriteQuad FrameQuad;
 		bool bFrameQuad = false;
 	};

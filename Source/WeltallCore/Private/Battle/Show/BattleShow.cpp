@@ -4,6 +4,7 @@
 #include "Battle/Show/BattleShowLoad.h"
 #include "Battle/Show/BattleShowVram.h"
 #include "Battle/Show/BattleStageFiles.h"
+#include "Graphics/SpriteFrameKeys.h"
 #include "Game/PsxRandom.h"
 
 #include <algorithm>
@@ -337,6 +338,15 @@ namespace Weltall
 		{
 			const FVram::FKindScope CharactersKind(Vram, EVramUploadKind::Characters);
 			Sprites.FlushUploads(Vram);
+		}
+		// The sprites' frames named from VRAM as the frame draws them: after its sprite uploads.
+		for (FBattleShowDrawer& Drawer : Shown.Drawers)
+		{
+			if (Drawer.FrameParts.empty()) continue;
+			const FSpriteFrameKey Named = SpriteFrameKey(Vram, std::span<const FSpritePart>(Drawer.FrameParts.data(), Drawer.FrameParts.size()));
+			Drawer.FrameKey = Named.Key;
+			Drawer.FrameShape = Named.Shape;
+			Drawer.FrameLoose = Named.Loose;
 		}
 		Shown.Vram = &Vram;
 		Shown.VramRevision = Vram.Revision();

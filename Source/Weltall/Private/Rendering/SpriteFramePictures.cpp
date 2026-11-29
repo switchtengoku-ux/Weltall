@@ -14,18 +14,18 @@
 
 namespace
 {
-	constexpr int64 MaxPictureBytes = 64LL * 1024 * 1024;
+	constexpr int64 MaxFramePictureBytes = 64LL * 1024 * 1024;
 
-	FCriticalSection Lock;
-	TMap<uint64, FString> Files;
-	TMap<uint64, TSharedPtr<const FTextureModImage>> Loaded;
-	bool bHidden = false;
+	FCriticalSection FramePicturesLock;
+	TMap<uint64, FString> FramePictureFiles;
+	TMap<uint64, TSharedPtr<const FTextureModImage>> FramePicturesLoaded;
+	bool bFramePicturesHidden = false;
 
-	TSharedPtr<const FTextureModImage> Read(const FString& File)
+	TSharedPtr<const FTextureModImage> ReadFramePicture(const FString& File)
 	{
 		IImageWrapperModule& Wrappers = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
 		TArray<uint8> Compressed;
-		if (IFileManager::Get().FileSize(*File) > MaxPictureBytes || !FFileHelper::LoadFileToArray(Compressed, *File)) return nullptr;
+		if (IFileManager::Get().FileSize(*File) > MaxFramePictureBytes || !FFileHelper::LoadFileToArray(Compressed, *File)) return nullptr;
 		const TSharedPtr<IImageWrapper> Wrapper = Wrappers.CreateImageWrapper(EImageFormat::PNG);
 		TSharedRef<FTextureModImage> Picture = MakeShared<FTextureModImage>();
 		if (!Wrapper.IsValid() || !Wrapper->SetCompressed(Compressed.GetData(), Compressed.Num()) || !Wrapper->GetRaw(ERGBFormat::RGBA, 8, Picture->Rgba))
@@ -47,9 +47,9 @@ namespace
 
 void FSpriteFramePictures::Configure(const FString& TexturesFolder, bool bEnabled)
 {
-	FScopeLock Guard(&Lock);
-	Files.Empty();
-	Loaded.Empty();
+	FScopeLock Guard(&FramePicturesLock);
+	FramePictureFiles.Empty();
+	FramePicturesLoaded.Empty();
 	if (!bEnabled || TexturesFolder.IsEmpty()) return;
 	TArray<FString> Found;
 	IFileManager::Get().FindFilesRecursive(Found, *TexturesFolder, TEXT("f*.png"), true, false);
@@ -63,31 +63,31 @@ void FSpriteFramePictures::Configure(const FString& TexturesFolder, bool bEnable
 	{
 		const FString Name = FPaths::GetBaseFilename(File);
 		if (Name.Len() != 17) continue;
-		if (const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.RightChop(1)))) Files.Add(*Key, File);
+		if (const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.RightChop(1)))) FramePictureFiles.Add(*Key, File);
 	}
-	if (!Files.IsEmpty()) UE_LOG(LogWeltall, Display, TEXT("Whole-frame sprite pictures: %d"), Files.Num());
+	if (!FramePictureFiles.IsEmpty()) UE_LOG(LogWeltall, Display, TEXT("Whole-frame sprite pictures: %d"), FramePictureFiles.Num());
 }
 
 void FSpriteFramePictures::SetHidden(bool bHide)
 {
-	FScopeLock Guard(&Lock);
-	bHidden = bHide;
+	FScopeLock Guard(&FramePicturesLock);
+	bFramePicturesHidden = bHide;
 }
 
 bool FSpriteFramePictures::Has(uint64 Key)
 {
-	FScopeLock Guard(&Lock);
-	return !bHidden && Files.Contains(Key);
+	FScopeLock Guard(&FramePicturesLock);
+	return !bFramePicturesHidden && FramePictureFiles.Contains(Key);
 }
 
 TSharedPtr<const FTextureModImage> FSpriteFramePictures::Find(uint64 Key)
 {
-	FScopeLock Guard(&Lock);
-	if (const TSharedPtr<const FTextureModImage>* Picture = Loaded.Find(Key)) return *Picture;
-	const FString* File = Files.Find(Key);
+	FScopeLock Guard(&FramePicturesLock);
+	if (const TSharedPtr<const FTextureModImage>* Picture = FramePicturesLoaded.Find(Key)) return *Picture;
+	const FString* File = FramePictureFiles.Find(Key);
 	if (File == nullptr) return nullptr;
-	TSharedPtr<const FTextureModImage> Picture = Read(*File);
-	Loaded.Add(Key, Picture);
+	TSharedPtr<const FTextureModImage> Picture = ReadFramePicture(*File);
+	FramePicturesLoaded.Add(Key, Picture);
 	return Picture;
 }
 
