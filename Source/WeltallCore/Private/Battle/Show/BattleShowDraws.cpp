@@ -1,5 +1,6 @@
 #include "Battle/Show/BattleShow.h"
 
+#include "Graphics/SpriteFrameKeys.h"
 #include "BattleShowDrawing.h"
 #include "Graphics/GteVectors.h"
 
@@ -275,8 +276,20 @@ namespace Weltall
 		FSprite& Sprite = Task.Sprite;
 		UpdateMatrix(Sprite);
 		PartScratch.clear();
-		Weltall::DrawSpriteParts(Sprite, SpriteDrawMatrix(Sprite, SpriteModelMatrix(Sprite), Camera.View), OtIndex, &PartScratch);
+		const FGteMatrix Matrix = SpriteDrawMatrix(Sprite, SpriteModelMatrix(Sprite), Camera.View);
+		Weltall::DrawSpriteParts(Sprite, Matrix, OtIndex, &PartScratch);
+		const std::size_t Drawers = Shown.Drawers.size();
 		AddQuads(Task, EBattleShowDrawer::Sprite);
+		if (Shown.Drawers.size() > Drawers && Sprite.PartCount() > 0)
+		{
+			// What a picture of the whole frame would need: the frame's name and its quad.
+			FBattleShowDrawer& Drawer = Shown.Drawers.back();
+			const FSpriteFrameKey Frame = SpriteFrameKey(Vram, std::span<const FSpritePart>(Sprite.Parts.data(), static_cast<std::size_t>(Sprite.PartCount())));
+			Drawer.FrameKey = Frame.Key;
+			Drawer.FrameShape = Frame.Shape;
+			Drawer.FrameLoose = Frame.Loose;
+			Drawer.bFrameQuad = SpriteFrameQuad(Sprite, Matrix, OtIndex, Frame, WholeFrameMargin, Drawer.FrameQuad);
+		}
 		if ((Sprite.DrawFlags & ShadowFlag) != 0)
 		{
 			PartScratch.clear();

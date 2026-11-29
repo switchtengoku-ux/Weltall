@@ -1,5 +1,10 @@
 #include "Rendering/BattleRendering.h"
 
+#include "Rendering/TextureModLibrary.h"
+#include "SpriteFramePictures.h"
+#include "HAL/PlatformMisc.h"
+#include "WeltallLog.h"
+
 #include "Battle/Show/BattleFrameBlend.h"
 #include "Battle/Show/BattleObjectsFrame.h"
 #include "Battle/Show/BattleShowFrame.h"
@@ -63,8 +68,21 @@ namespace
 
 		void AddQuad(const Weltall::FBattleShowQuad& Entry)
 		{
-			const Weltall::FSpriteQuad& Quad = Entry.Quad;
 			const Weltall::EBattleShowDrawer Kind = Frame.Drawers[Entry.Drawer].Kind;
+			// A sprite whose frame has a picture of its own is drawn as that one picture, on its first quad; its other
+			// quads are left out.
+			Weltall::FTextureRegion Whole;
+			const int32 WholeSlot = Kind == Weltall::EBattleShowDrawer::Sprite ? FrameSlot(Entry.Drawer) : INDEX_NONE;
+			if (WholeSlot == DrawnWhole) return;
+			if (WholeSlot != INDEX_NONE)
+			{
+				const Weltall::FSpriteQuad& WholeQuad = Frame.Drawers[Entry.Drawer].FrameQuad;
+				Whole = FSpriteFramePictures::Slot(WholeSlot, WholeQuad.U1 - WholeQuad.U0, WholeQuad.V1 - WholeQuad.V0);
+				FrameSlots[Entry.Drawer] = DrawnWhole;
+			}
+			const Weltall::FSpriteQuad& Quad = WholeSlot != INDEX_NONE ? Frame.Drawers[Entry.Drawer].FrameQuad : Entry.Quad;
+			const int32 SlotU = WholeSlot != INDEX_NONE ? Whole.U : 0;
+			const int32 SlotV = WholeSlot != INDEX_NONE ? Whole.V : 0;
 			std::array<FVector3f, 4> Corners;
 			for (std::size_t Corner = 0; Corner < Corners.size(); ++Corner)
 			{
@@ -86,7 +104,7 @@ namespace
 			{
 				FFieldSceneCorner& Out = Draw.DynamicCorners.AddDefaulted_GetRef();
 				Out.Position = Corners[static_cast<std::size_t>(Corner)];
-				Out.TexCoord = FVector2f((Corner & 1) != 0 ? Quad.U1 : Quad.U0, (Corner & 2) != 0 ? Quad.V1 : Quad.V0);
+				Out.TexCoord = FVector2f(SlotU + ((Corner & 1) != 0 ? Quad.U1 : Quad.U0), SlotV + ((Corner & 2) != 0 ? Quad.V1 : Quad.V0));
 				Out.Polygon = Polygon;
 				Out.Object = 0;
 				Out.Corner = 0;
@@ -94,7 +112,7 @@ namespace
 			// A sprite's parts may lie in VRAM's port rows (Id's battle sprite).
 			const Weltall::FTexturePage Page = Weltall::FTexturePage::FromPortAttribute(Quad.TexturePage);
 			FFieldScenePolygonState& State = Draw.DynamicPolygons.AddDefaulted_GetRef();
-			State.Texture = FVramTexture::Pack(Page, Weltall::FClutPosition::FromPortAttribute(Quad.Clut));
+			State.Texture = WholeSlot != INDEX_NONE ? Whole.View : FVramTexture::Pack(Page, Weltall::FClutPosition::FromPortAttribute(Quad.Clut));
 			State.Flags = FieldPolygonFlags::Sprite | ((Quad.ColorCode & BattleRawTexels) != 0 ? FieldPolygonFlags::Raw : 0);
 			if (Item.bSprite)
 			{
@@ -107,8 +125,8 @@ namespace
 				State.Flags |= FieldPolygonFlags::BroadShadow;
 			}
 			// The quads map their texels edge to edge: the last texel is one before the far edge.
-			State.TexelMin = PackBattleTexel(FMath::Min(Quad.U0, Quad.U1), FMath::Min(Quad.V0, Quad.V1));
-			State.TexelMax = PackBattleTexel(FMath::Max(Quad.U0, Quad.U1) - 1, FMath::Max(Quad.V0, Quad.V1) - 1);
+			State.TexelMin = PackBattleTexel(SlotU + FMath::Min(Quad.U0, Quad.U1), SlotV + FMath::Min(Quad.V0, Quad.V1));
+			State.TexelMax = PackBattleTexel(SlotU + FMath::Max(Quad.U0, Quad.U1) - 1, SlotV + FMath::Max(Quad.V0, Quad.V1) - 1);
 			Item.PageBlend = Page.Blend;
 			const uint32 Color = PackBattleColor(Quad.ColorCode);
 			Draw.Colors.Emplace(Color, Color, Color, Color);
@@ -476,6 +494,41 @@ namespace
 		/** The stage is sorted by depth beside the 3D objects (EFieldSorting::DepthBufferWithScenery). */
 		bool bSceneryByDepth = false;
 		TArray<FScenePolygonItem> AddedItems;
+		/** Per drawer, the slot its whole frame's picture is bound to, INDEX_NONE for none, DrawnWhole once drawn. */
+		static constexpr int32 DrawnWhole = -2;
+		TMap<uint16, int32> FrameSlots;
+		int32 UsedSlots = 0;
+
+		int32 FrameSlot(uint16 Drawer)
+		{
+			if (const int32* Found = FrameSlots.Find(Drawer)) return *Found;
+			const Weltall::FBattleShowDrawer& Shown = Frame.Drawers[Drawer];
+			const int32 Width = Shown.FrameQuad.U1 - Shown.FrameQuad.U0;
+			const int32 Height = Shown.FrameQuad.V1 - Shown.FrameQuad.V0;
+			int32 Slot = INDEX_NONE;
+			static const bool bFrameDiag = !FPlatformMisc::GetEnvironmentVariable(TEXT("WELTALL_FRAME_DIAG")).IsEmpty();
+			if (bFrameDiag && Shown.FrameKey != 0)
+			{
+				static TSet<uint64> Told;
+				if (!Told.Contains(Shown.FrameKey) && Told.Num() < 600)
+				{
+					Told.Add(Shown.FrameKey);
+					UE_LOG(LogWeltall, Display, TEXT("FrameDiag battle: f%016llx %dx%d picture %s quad %s"), Shown.FrameKey, Width, Height,
+						FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose) != 0 ? TEXT("yes") : TEXT("no"), Shown.bFrameQuad ? TEXT("yes") : TEXT("no"));
+				}
+			}
+			if (FTextureModLibrary::IsReplacing() && Shown.bFrameQuad && Width <= FSpriteFramePictures::SlotTexels && Height <= FSpriteFramePictures::SlotTexels
+				&& UsedSlots < FSpriteFramePictures::Slots && FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose) != 0)
+			{
+				if (TSharedPtr<const FTextureModImage> Picture = FSpriteFramePictures::Find(FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose)))
+				{
+					Slot = UsedSlots++;
+					Draw.FramePictures.Add({FSpriteFramePictures::Slot(Slot, Width, Height), Picture});
+				}
+			}
+			FrameSlots.Add(Drawer, Slot);
+			return Slot;
+		}
 		std::vector<Weltall::FFieldBackdropQuad> BackdropQuads;
 	};
 
@@ -486,6 +539,7 @@ namespace
 		Draw.DynamicCorners.Reset();
 		Draw.DynamicPolygons.Reset();
 		Draw.SpriteCells.Reset();
+		Draw.FramePictures.Reset();
 		Draw.SpriteModelCorners.Reset();
 		Draw.Order.Reset();
 		Draw.Runs.Reset();

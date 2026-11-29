@@ -57,6 +57,15 @@ namespace Weltall
 		EBattleShowDrawer Kind = EBattleShowDrawer::Sprite;
 		/** Where it stands in the world, whole units: one that jumps between steps is not drawn in between. */
 		std::array<int16, 3> World{};
+		/**
+		 * A sprite's frame shown, by what it looks like (Graphics/SpriteFrameKeys.h), and the quad a picture of the whole
+		 * frame would be drawn on in place of its parts; bFrameQuad false when the sprite cannot be drawn whole.
+		 */
+		uint64 FrameKey = 0;
+		uint64 FrameShape = 0;
+		uint64 FrameLoose = 0;
+		FSpriteQuad FrameQuad;
+		bool bFrameQuad = false;
 	};
 
 	/** A quad the GTE projects: a sprite's part or a number's glyph, with the matrix its corners go through. */
