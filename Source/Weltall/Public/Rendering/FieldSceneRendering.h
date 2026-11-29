@@ -5,6 +5,7 @@
 #include "Field/FieldRenderOptions.h"
 #include "Field/FieldSceneFrame.h"
 #include "Graphics/TextureRegion.h"
+#include "Rendering/VramTexture.h"
 #include "RenderGraphFwd.h"
 #include "RenderGraphResources.h"
 
@@ -244,6 +245,8 @@ struct FFieldSceneDraw
 	TArray<FFieldScenePolygonState> DynamicPolygons;
 	/** The whole cells the characters' quads show, of which a quad clipped at a waterline shows some rows. */
 	TArray<Weltall::FTextureRegion> SpriteCells;
+	/** The pictures of whole frames drawn instead of their characters' parts, each on a region of its own. */
+	TArray<FDirectPicture> FramePictures;
 	uint32 ParticleCorners = 0;
 	/** Per polygon of the children's models, the dynamic corner it starts at, or NoRedirect for one not drawn. */
 	TArray<uint32> SpriteModelCorners;

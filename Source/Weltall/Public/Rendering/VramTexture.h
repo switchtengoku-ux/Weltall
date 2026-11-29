@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Graphics/TextureRegion.h"
 #include "Graphics/Vram.h"
 #include "RenderGraphFwd.h"
 #include "RenderResource.h"
@@ -14,6 +15,15 @@ namespace Weltall
 	struct FTextureRegion;
 	struct FTexturePictureSeed;
 }
+
+struct FTextureModImage;
+
+/** A picture bound straight to a region no VRAM lies under: a whole sprite frame drawn in one (FSpriteFramePictures). */
+struct FDirectPicture
+{
+	Weltall::FTextureRegion Region;
+	TSharedPtr<const FTextureModImage> Image;
+};
 
 class FTextureReplacementBindings;
 class FTextureReplacementGpu;
@@ -55,7 +65,8 @@ public:
 	 * set releases the previous scene's); Follow alone keeps those bound. Seeds teach replacements their colours beside
 	 * the pictures VRAM holds (FTextureReplacementBindings).
 	 */
-	bool Follow(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> Seeds = {});
+	bool Follow(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> Seeds = {},
+		std::span<const FDirectPicture> Direct = {});
 	/** Regions written from rendered pictures rather than CPU VRAM cannot identify a disc texture. Game thread. */
 	void SetReplacementExclusions(std::span<const Weltall::FVramRect> Rectangles);
 
@@ -82,7 +93,8 @@ public:
 	FUpscaled Upscaled(FRDGBuilder& GraphBuilder) const;
 
 private:
-	void FollowReplacements(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> Seeds);
+	void FollowReplacements(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> Seeds,
+		std::span<const FDirectPicture> Direct = {});
 	/** Whether the units of Region's picture, or unless bOwnColours its CLUT, overlap a region written from rendered pictures. */
 	bool IsReplacementExcluded(const Weltall::FTextureRegion& Region, bool bOwnColours) const;
 	/** A copy of the VRAM on its way to the rendering thread, and which tiles changed since the one before. */

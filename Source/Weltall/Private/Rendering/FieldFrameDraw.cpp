@@ -247,6 +247,7 @@ bool BuildFieldFrameDraw(const Weltall::FFieldScene& Scene, const Weltall::FFiel
 	Draw.DynamicCorners.Reset();
 	Draw.DynamicPolygons.Reset();
 	Draw.SpriteCells.Reset();
+	Draw.FramePictures.Reset();
 	Draw.Order.Reset();
 	Draw.Runs.Reset();
 	Draw.WaveGrid.Reset();

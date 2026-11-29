@@ -1,7 +1,11 @@
 #include "FieldDrawBuilder.h"
 
 #include "Field/FieldScene.h"
+#include "Rendering/TextureModLibrary.h"
 #include "Rendering/VramTexture.h"
+#include "SpriteFramePictures.h"
+#include "HAL/PlatformMisc.h"
+#include "WeltallLog.h"
 
 #include <algorithm>
 
@@ -163,6 +167,38 @@ namespace
 	}
 }
 
+namespace
+{
+	constexpr int32 FrameSlotTexels = FSpriteFramePictures::SlotTexels;
+
+	Weltall::FTextureRegion FrameSlot(int32 Slot, int32 Width, int32 Height) { return FSpriteFramePictures::Slot(Slot, Width, Height); }
+
+	/** A whole frame's quad on its slot, or (bShown false) one drawn as nothing in a place the draw list counts. */
+	void AddFrameQuad(const Weltall::FFieldCharacterView& View, int32 SlotIndex, uint32 Object, const FVector3f& Offset, bool bShown,
+		const FFieldSceneMesh& Mesh, FFieldSceneDraw& Draw)
+	{
+		const Weltall::FSpriteQuad& Quad = View.FrameQuad;
+		const Weltall::FTextureRegion Slot = FrameSlot(SlotIndex, Quad.U1 - Quad.U0, Quad.CellV1 - Quad.CellV0);
+		const uint32 Polygon = Mesh.Polygons() + static_cast<uint32>(Draw.DynamicPolygons.Num());
+		for (const int32 Corner : QuadTriangleCorners)
+		{
+			FFieldSceneCorner& Out = Draw.DynamicCorners.AddDefaulted_GetRef();
+			Out.Position = ToVector(Quad.ViewCorner(static_cast<std::size_t>(bShown ? Corner : 0))) + Offset;
+			Out.TexCoord = FVector2f(Slot.U + ((Corner & 1) != 0 ? Quad.U1 : Quad.U0), Slot.V + ((Corner & 2) != 0 ? Quad.V1 : Quad.V0));
+			Out.Polygon = Polygon;
+			Out.Object = Object;
+			Out.Corner = 0;
+		}
+		FFieldScenePolygonState& State = Draw.DynamicPolygons.AddDefaulted_GetRef();
+		State.Texture = Slot.View;
+		State.Flags = FieldPolygonFlags::Sprite | ((Quad.ColorCode >> 24 & 1) != 0 ? FieldPolygonFlags::Raw : 0) | FieldPolygonFlags::AtEntry(Quad.OtIndex);
+		State.TexelMin = PackClampedTexel(Slot.U, Slot.V);
+		State.TexelMax = PackClampedTexel(Slot.U + Slot.Width - 1, Slot.V + Slot.Height - 1);
+		const uint32 Color = Quad.ColorCode & 0xFFFFFF;
+		Draw.Colors.Emplace(Color, Color, Color, Color);
+	}
+}
+
 void AddFieldCharacterQuads(const Weltall::FFieldFrame& Latest, const Weltall::FFieldFrame* Previous, float Alpha, const FFieldSceneMesh& Mesh,
 	FFieldSceneDraw& Draw)
 {
@@ -188,11 +224,76 @@ void AddFieldCharacterQuads(const Weltall::FFieldFrame& Latest, const Weltall::F
 		Draw.Objects.Emplace(0.0f, 1.0f, 0.0f, At.Y);
 		Draw.Objects.Emplace(0.0f, 0.0f, 1.0f, At.Z);
 	}
+	// A character whose frame has a picture of its own is drawn as that one picture instead of its parts.
+	TArray<int32, TInlineAllocator<128>> FrameSlots;
+	FrameSlots.Init(INDEX_NONE, static_cast<int32>(Latest.Characters.size()));
+	TArray<bool, TInlineAllocator<128>> FrameDrawn;
+	FrameDrawn.Init(false, static_cast<int32>(Latest.Characters.size()));
+	int32 Slots = 0;
+	static const bool bFrameDiag = !FPlatformMisc::GetEnvironmentVariable(TEXT("WELTALL_FRAME_DIAG")).IsEmpty();
+	if (FTextureModLibrary::IsReplacing())
+	{
+		for (int32 Character = 0; Character < static_cast<int32>(Latest.Characters.size()); ++Character)
+		{
+			const Weltall::FFieldCharacterView& View = Latest.Characters[static_cast<std::size_t>(Character)];
+			// The whole picture's size, even for a pass that shows only the rows on its side of a line.
+			const int32 Width = View.FrameQuad.U1 - View.FrameQuad.U0;
+			const int32 Height = View.FrameQuad.CellV1 - View.FrameQuad.CellV0;
+			if (bFrameDiag && View.FrameKey != 0 && !View.bOnFloor)
+			{
+				static TSet<uint64> Told;
+				if (!Told.Contains(View.FrameKey) && Told.Num() < 400)
+				{
+					Told.Add(View.FrameKey);
+					UE_LOG(LogWeltall, Display, TEXT("FrameDiag: f%016llx %dx%d picture %s quad %s refusal %d"), View.FrameKey, Width, Height,
+						FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose) != 0 ? TEXT("yes") : TEXT("no"), View.bFrameQuad ? TEXT("yes") : TEXT("no"), View.FrameRefusal);
+					FString Cells;
+					for (std::size_t Part = 0; Part < FMath::Min<std::size_t>(View.DiagParts, View.DiagCells.size()); ++Part)
+					{
+						Cells += FString::Printf(TEXT(" %016llx@%d,%d"), View.DiagCells[Part], View.DiagPlaces[Part * 2], View.DiagPlaces[Part * 2 + 1]);
+					}
+					UE_LOG(LogWeltall, Display, TEXT("FrameCells: f%016llx s%016llx flags %08x parts %d%s"), View.FrameKey, View.FrameShape, View.DiagDrawFlags,
+						View.DiagParts, *Cells);
+				}
+			}
+			if (View.FrameKey == 0 || !View.bFrameQuad || View.bOnFloor || Width > FrameSlotTexels || Height > FrameSlotTexels) continue;
+			const uint64 Pictured = FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose);
+			if (Slots >= FSpriteFramePictures::Slots || Pictured == 0) continue;
+			TSharedPtr<const FTextureModImage> Picture = FSpriteFramePictures::Find(Pictured);
+			if (!Picture) continue;
+			FrameSlots[Character] = Slots;
+			Draw.FramePictures.Add({FrameSlot(Slots, Width, Height), Picture});
+			++Slots;
+		}
+	}
 	for (int32 Index = 0; Index < static_cast<int32>(Latest.Quads.size()); ++Index)
 	{
 		const Weltall::FFieldCharacterQuad& Entry = Latest.Quads[static_cast<std::size_t>(Index)];
-		const Weltall::FSpriteQuad& Quad = Entry.Quad;
 		const FPlacement& Place = Placements[Entry.Character];
+		// The draw list finds a character's quads by their place: a character drawn whole keeps every place, its first
+		// quad the whole picture's and the others drawn as nothing.
+		if (FrameSlots[Entry.Character] != INDEX_NONE)
+		{
+			if (bFrameDiag && !FrameDrawn[Entry.Character])
+			{
+				static int32 Told = 0;
+				if (Told++ < 6)
+				{
+					const Weltall::FFieldCharacterView& View = Latest.Characters[Entry.Character];
+					const auto P0 = Entry.Quad.ViewCorner(0);
+					const auto P3 = Entry.Quad.ViewCorner(3);
+					const auto F0 = View.FrameQuad.ViewCorner(0);
+					const auto F3 = View.FrameQuad.ViewCorner(3);
+					const Weltall::FTextureRegion Slot = FrameSlot(FrameSlots[Entry.Character], View.FrameQuad.U1, View.FrameQuad.V1);
+					UE_LOG(LogWeltall, Display, TEXT("FrameDiag: draw f%016llx slot view %08x %d,%d %dx%d; part %.0f,%.0f,%.0f to %.0f,%.0f,%.0f; frame %.0f,%.0f,%.0f to %.0f,%.0f,%.0f"),
+						View.FrameKey, Slot.View, Slot.U, Slot.V, Slot.Width, Slot.Height, P0[0], P0[1], P0[2], P3[0], P3[1], P3[2], F0[0], F0[1], F0[2], F3[0], F3[1], F3[2]);
+				}
+			}
+			AddFrameQuad(Latest.Characters[Entry.Character], FrameSlots[Entry.Character], Place.Object, Place.Offset, !FrameDrawn[Entry.Character], Mesh, Draw);
+			FrameDrawn[Entry.Character] = true;
+			continue;
+		}
+		const Weltall::FSpriteQuad& Quad = Entry.Quad;
 		const uint32 Polygon = Mesh.Polygons() + static_cast<uint32>(Draw.DynamicPolygons.Num());
 		for (const int32 Corner : QuadTriangleCorners)
 		{

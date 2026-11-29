@@ -1,5 +1,9 @@
 #include "Field/FieldPresenter.h"
 
+#include "Graphics/SpriteFrameKeys.h"
+#include "Graphics/SpriteCells.h"
+#include "Graphics/TextureRegion.h"
+
 #include "Game/GameState.h"
 
 #include "Field/FieldMap.h"
@@ -387,6 +391,7 @@ namespace Weltall
 			ClutRowsFaded.Rect = Context.Render.ClutFade.Rect;
 			FieldVram.Upload(ClutRowsFaded);
 		}
+		NameFrames(Frame);
 
 		// A map change's fade and Select's picture draw on black, without the field; the menu's shading
 		// darkens the field's last picture.
@@ -555,6 +560,28 @@ namespace Weltall
 		}
 	}
 
+	void FFieldPresenter::NameFrames(FFieldFrame& Frame) const
+	{
+		// The characters' frames named from VRAM as the frame draws them: after the tick's sprite uploads.
+		for (FFieldCharacterView& View : Frame.Characters)
+		{
+			if (View.FrameParts.empty()) continue;
+			const std::span<const FSpritePart> Pieces(View.FrameParts.data(), View.FrameParts.size());
+			const FSpriteFrameKey Named = SpriteFrameKey(FieldVram, Pieces);
+			View.FrameKey = Named.Key;
+			View.FrameShape = Named.Shape;
+			View.FrameLoose = Named.Loose;
+			View.DiagParts = static_cast<uint8>(Pieces.size());
+			for (std::size_t At = 0; At < Pieces.size() && At < View.DiagCells.size(); ++At)
+			{
+				const FTextureRegion Cell = SpritePartCell(Pieces[At]);
+				View.DiagCells[At] = TextureRegionKey(FieldVram, Cell, ReadTextureRegionTexels(FieldVram, Cell));
+				View.DiagPlaces[At * 2] = Pieces[At].X;
+				View.DiagPlaces[At * 2 + 1] = Pieces[At].Y;
+			}
+		}
+	}
+
 	void FFieldPresenter::FlushSpriteUploads(const FEventContext& Context)
 	{
 		const FVram::FKindScope CharactersKind(FieldVram, EVramUploadKind::Characters);
@@ -654,6 +681,18 @@ namespace Weltall
 		View.Origin = ToFloat(Used.Matrix.T);
 		View.World = Whole(Sprite.Position);
 		View.Clip = Pass.Clip;
+		if (Shown->PartCount() > 0)
+		{
+			// What a picture of the whole frame would need: the frame's name and its quad (WholeFrameMargin texels around),
+			// cut at the line a pass about the scenery cuts the parts at.
+			// The frame's box here; its name once the tick's sprite uploads are in VRAM (NameFrames): a frame whose cells
+			// stream in this tick would otherwise be named after the texels it replaces.
+			const FSpriteFrameKey Frame = SpriteFrameKey(FieldVram, std::span<const FSpritePart>(Shown->Parts.data(), static_cast<std::size_t>(Shown->PartCount())));
+			View.FrameParts.assign(Shown->Parts.begin(), Shown->Parts.begin() + Shown->PartCount());
+			View.DiagDrawFlags = Shown->DrawFlags;
+			View.bFrameQuad = SpriteFrameQuadClipped(*Shown, Used.Matrix, Used.OtIndex, Frame, WholeFrameMargin, Used.Clip, Used.ClipLine, View.FrameQuad);
+			if (!View.bFrameQuad) View.FrameRefusal = static_cast<uint8>(Shown->bHasAnchors && (Shown->DrawFlags >> SpriteDrawFlags::HiddenGroupsShift & 0xFF) == 0 && (Shown->DrawFlags & SpriteDrawFlags::FlippedVertically) == 0 ? 1 : (Shown->DrawFlags & SpriteDrawFlags::FlippedVertically) != 0 ? 3 : 2);
+		}
 		const uint16 Character = static_cast<uint16>(Drawn->Characters.size() - 1);
 		for (const FSpriteQuad& Part : Parts)
 		{

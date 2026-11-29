@@ -51,6 +51,11 @@ public:
 	bool Follow(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> ModelSeeds,
 		TFunctionRef<bool(const Weltall::FTextureRegion&, bool)> IsExcluded);
 	const TArray<FBoundTextureRegion>& Bound() const { return Current; }
+	/**
+	 * Pictures bound straight to regions no VRAM lies under (a whole sprite frame's, FSpriteFramePictures), from the next
+	 * Follow on, after the regions it binds.
+	 */
+	void SetDirect(TArray<FBoundTextureRegion>&& Straight) { Direct = MoveTemp(Straight); }
 	/** Forgets every binding: nothing is bound until the next Follow. */
 	void Reset();
 
@@ -58,6 +63,7 @@ public:
 	static constexpr int64 MaxPixels = 8192LL * 8192;
 
 private:
+	TArray<FBoundTextureRegion> Direct;
 	struct FRegionId
 	{
 		uint32 Lineage = 0;
