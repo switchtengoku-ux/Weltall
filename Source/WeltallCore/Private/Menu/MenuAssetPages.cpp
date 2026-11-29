@@ -11,6 +11,10 @@ namespace Weltall
 	{
 		const std::array<bool*, AssetRow::PackKinds> InOrder{
 			&Kinds.bText, &Kinds.bPortraits, &Kinds.bMenusAndHud, &Kinds.bCharacters, &Kinds.bScenery, &Kinds.bModelsAndEffects};
+		if (Row == AssetRow::RectangleNames)
+		{
+			return &Kinds.bRectangleNames;
+		}
 		const int32 Kind = Row - AssetRow::FirstPackKind;
 		return Kind >= 0 && Kind < AssetRow::PackKinds ? InOrder[static_cast<std::size_t>(Kind)] : nullptr;
 	}
@@ -50,6 +54,7 @@ namespace Weltall
 		{
 			Switch(Text::PackKinds[static_cast<std::size_t>(Kind)], *AssetRowPackKind(Kinds, AssetRow::FirstPackKind + Kind));
 		}
+		Switch(Text::RectangleNames, Kinds.bRectangleNames);
 		Rows.push_back(Action(EAssetExportKind::Textures, Text::Textures));
 		Rows.push_back(Action(EAssetExportKind::Text, Text::Text));
 		Rows.push_back(Action(EAssetExportKind::Dump, Text::Export));

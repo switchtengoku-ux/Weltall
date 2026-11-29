@@ -23,7 +23,7 @@ TEST_CASE("Asset status rows preserve the selected action through progress and c
 {
 	FPlayerSettings Settings;
 	auto Rows = AssetSettingsRows(Settings, {});
-	REQUIRE(Rows.size() == 13);
+	REQUIRE(Rows.size() == 14);
 	CHECK(Rows[0].Value == "Off");
 	CHECK(Rows[AssetRow::Capture].Label == "Capture textures");
 	CHECK(Rows[AssetRow::Textures].Label == "Export textures");
@@ -60,7 +60,7 @@ TEST_CASE("Asset status rows preserve the selected action through progress and c
 TEST_CASE("The Assets page shows or hides each kind of texture pack picture", "[Menu][Assets]")
 {
 	FPlayerSettings Settings;
-	CHECK(Settings.PackKinds.Shown() == 0x7F);
+	CHECK(Settings.PackKinds.Shown() == (0x7F | FTexturePackKinds::RectangleNamesBit));
 	const auto Rows = AssetSettingsRows(Settings, {});
 	for (int32 Kind = 0; Kind < AssetRow::PackKinds; ++Kind)
 	{
@@ -73,10 +73,20 @@ TEST_CASE("The Assets page shows or hides each kind of texture pack picture", "[
 	*Text = false;
 	CHECK(AssetSettingsRows(Settings, {})[AssetRow::FirstPackKind].Value == "Off");
 	// Other is always shown: a pack's pictures of uploads told apart from none.
-	CHECK(Settings.PackKinds.Shown() == (0x7F & ~(1u << static_cast<uint32>(EVramUploadKind::Text))));
+	CHECK(Settings.PackKinds.Shown() == ((0x7F | FTexturePackKinds::RectangleNamesBit) & ~(1u << static_cast<uint32>(EVramUploadKind::Text))));
 	CHECK(AssetRowPackKind(Settings.PackKinds, AssetRow::FirstPackKind + AssetRow::PackKinds - 1) == &Settings.PackKinds.bModelsAndEffects);
 	CHECK(AssetRowPackKind(Settings.PackKinds, AssetRow::Capture) == nullptr);
 	CHECK(AssetRowPackKind(Settings.PackKinds, AssetRow::Textures) == nullptr);
+
+	// The pictures a pack names by the rectangle drawn: on at first, after the kinds; off, the bit goes.
+	CHECK(Rows[AssetRow::RectangleNames].Label == OptionsText::Assets::RectangleNames.Label);
+	CHECK(Rows[AssetRow::RectangleNames].Value == "On");
+	bool* Rectangles = AssetRowPackKind(Settings.PackKinds, AssetRow::RectangleNames);
+	REQUIRE(Rectangles == &Settings.PackKinds.bRectangleNames);
+	*Rectangles = false;
+	CHECK(AssetSettingsRows(Settings, {})[AssetRow::RectangleNames].Value == "Off");
+	CHECK((Settings.PackKinds.Shown() & FTexturePackKinds::RectangleNamesBit) == 0);
+	CHECK_FALSE(ReadPlayerSettings(WritePlayerSettings(Settings)).PackKinds.bRectangleNames);
 }
 
 TEST_CASE("Asset page words fit the game's font and menu strips", "[Menu][Assets][Content]")

@@ -2,8 +2,10 @@
 
 #include "Foundation/AssetKey.h"
 #include "Foundation/Sha1.h"
+#include "Game/PlayerSettings.h"
 #include "HAL/CriticalSection.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
 #include "IImageWrapper.h"
 #include "IImageWrapperModule.h"
 #include "Misc/FileHelper.h"
@@ -142,6 +144,107 @@ private:
 	uint64 Uses = 0;
 };
 
+namespace
+{
+	/**
+	 * A picture named by the rectangle drawn may leave out a row or a column at the region's edges (the game's UVs reach
+	 * a texel short of a sprite's size): those take the picture's nearest row or column, so no strip of the original's
+	 * pixels shows where two pieces meet.
+	 */
+	void ExtendRectangle(FTextureModImage& Made, const Weltall::FBeetleTexturePart& Part, int32 Scale)
+	{
+		const int32 Width = Made.Width;
+		const int32 Height = Made.Height;
+		const int32 Left = Part.U * Scale;
+		const int32 Top = Part.V * Scale;
+		const int32 Right = (Part.U + Part.Width) * Scale;
+		const int32 Bottom = (Part.V + Part.Height) * Scale;
+		if (Right <= Left || Bottom <= Top) return;
+		const auto Copy = [&Made, Width](int32 ToX, int32 ToY, int32 FromX, int32 FromY)
+		{
+			FMemory::Memcpy(&Made.Rgba[(static_cast<int64>(ToY) * Width + ToX) * 4], &Made.Rgba[(static_cast<int64>(FromY) * Width + FromX) * 4], 4);
+		};
+		for (int32 Y = 0; Y < Height; ++Y)
+		{
+			const int32 FromY = FMath::Clamp(Y, Top, Bottom - 1);
+			for (int32 X = 0; X < Width; ++X)
+			{
+				const int32 FromX = FMath::Clamp(X, Left, Right - 1);
+				if (FromX != X || FromY != Y) Copy(X, Y, FromX, FromY);
+			}
+		}
+	}
+
+	/**
+	 * A pack's redraw is often a little thinner than the pixels it replaces, so the pieces a sprite is drawn in leave thin
+	 * gaps between them: where the original texel and its four neighbours are drawn but the picture leaves a hole, the
+	 * picture's nearest drawn colour spreads in, a pixel a pass, up to a texel's width. The silhouette's edge keeps the
+	 * picture's own outline.
+	 */
+	void CloseSeams(FTextureModImage& Made, const Weltall::FImageRgba8& Original, int32 Scale)
+	{
+		const int32 Width = Made.Width;
+		const int32 Height = Made.Height;
+		const auto TexelDrawn = [&Original](int32 U, int32 V)
+		{
+			// Past the region's edge lies the next piece of the sprite: counted as drawn.
+			if (U < 0 || V < 0 || U >= Original.Width || V >= Original.Height) return true;
+			return Original.Pixels[(static_cast<std::size_t>(V) * Original.Width + U) * 4 + 3] != Weltall::TexelKindAlpha::Transparent;
+		};
+		// Only inside the silhouette: a texel at its edge keeps the redraw's own, smoother outline.
+		const auto OriginalDrawn = [&TexelDrawn, Scale](int32 X, int32 Y)
+		{
+			const int32 U = X / Scale;
+			const int32 V = Y / Scale;
+			return TexelDrawn(U, V) && TexelDrawn(U - 1, V) && TexelDrawn(U + 1, V) && TexelDrawn(U, V - 1) && TexelDrawn(U, V + 1);
+		};
+		TArray<int32> Holes;
+		for (int32 Y = 0; Y < Height; ++Y)
+		{
+			for (int32 X = 0; X < Width; ++X)
+			{
+				if (Made.Rgba[(static_cast<int64>(Y) * Width + X) * 4 + 3] == Weltall::TexelKindAlpha::Transparent && OriginalDrawn(X, Y)) Holes.Add(Y * Width + X);
+			}
+		}
+		TArray<int32> Filled;
+		for (int32 Pass = 0; Pass < Scale && !Holes.IsEmpty(); ++Pass)
+		{
+			Filled.Reset();
+			TArray<int32> Left;
+			for (const int32 At : Holes)
+			{
+				const int32 X = At % Width;
+				const int32 Y = At / Width;
+				int32 From = INDEX_NONE;
+				for (const FIntPoint Step : {FIntPoint(-1, 0), FIntPoint(1, 0), FIntPoint(0, -1), FIntPoint(0, 1)})
+				{
+					const int32 NX = X + Step.X;
+					const int32 NY = Y + Step.Y;
+					if (NX < 0 || NY < 0 || NX >= Width || NY >= Height) continue;
+					if (Made.Rgba[(static_cast<int64>(NY) * Width + NX) * 4 + 3] != Weltall::TexelKindAlpha::Transparent)
+					{
+						From = NY * Width + NX;
+						break;
+					}
+				}
+				if (From == INDEX_NONE)
+				{
+					Left.Add(At);
+					continue;
+				}
+				Filled.Add(At);
+				Filled.Add(From);
+			}
+			// Each pass reads the picture as the last left it, so a colour moves one pixel a pass.
+			for (int32 Pair = 0; Pair < Filled.Num(); Pair += 2)
+			{
+				FMemory::Memcpy(&Made.Rgba[static_cast<int64>(Filled[Pair]) * 4], &Made.Rgba[static_cast<int64>(Filled[Pair + 1]) * 4], 4);
+			}
+			Holes = MoveTemp(Left);
+		}
+	}
+}
+
 FBeetleTexturePacks::FBeetleTexturePacks() : Pictures(MakeShared<FBeetlePictureCache>()) {}
 
 FBeetleTexturePacks::~FBeetleTexturePacks() = default;
@@ -150,6 +253,7 @@ void FBeetleTexturePacks::Empty()
 {
 	Files.Empty();
 	Used.Empty();
+	Rectangles.Empty();
 	Pictures = MakeShared<FBeetlePictureCache>();
 }
 
@@ -163,6 +267,29 @@ bool FBeetleTexturePacks::Add(const Weltall::FBeetleTextureName& Name, const FSt
 	}
 	if (Depth < Taken->Depth) *Taken = {File, Depth};
 	return false;
+}
+
+TOptional<Weltall::FBeetleTexturePart> FBeetleTexturePacks::RectanglePart(const Weltall::FVram& Vram, const Weltall::FTextureRegion& Region, uint64 RegionKey) const
+{
+	if ((ShownKinds & Weltall::FTexturePackKinds::RectangleNamesBit) == 0) return {};
+	if (const TOptional<Weltall::FBeetleTexturePart>* Known = Rectangles.Find(RegionKey)) return *Known;
+	// What the region shows as, for the kinds the player hides: the upload under its first texel's.
+	const std::vector<Weltall::FBeetleTexturePart> Under = Weltall::BeetleTextureParts(Vram, Region);
+	const Weltall::EVramUploadKind Kind = Under.empty() ? Weltall::EVramUploadKind::Other : Under.front().Kind;
+	TOptional<Weltall::FBeetleTexturePart> Found;
+	Weltall::FBeetleTextureName Name;
+	for (const Weltall::FBeetleTexturePart& Part : Weltall::BeetleRectangleParts(Vram, Region, Kind))
+	{
+		if (FileOf(Part, Name) != nullptr)
+		{
+			Found = Part;
+			break;
+		}
+	}
+	constexpr int32 MostRemembered = 1 << 16;
+	if (Rectangles.Num() >= MostRemembered) Rectangles.Empty();
+	Rectangles.Add(RegionKey, Found);
+	return Found;
 }
 
 const FBeetleTexturePacks::FFile* FBeetleTexturePacks::FileOf(const Weltall::FBeetleTexturePart& Part, Weltall::FBeetleTextureName& Name) const
@@ -183,11 +310,20 @@ void FBeetleTexturePacks::AddPartRegions(const Weltall::FVram& Vram, const Welta
 {
 	if (Files.IsEmpty()) return;
 	Weltall::FBeetleTextureName Name;
+	int32 Drawn = 0;
+	int64 Covered = 0;
 	for (const Weltall::FBeetleTexturePart& Part : Weltall::BeetleTextureParts(Vram, Region))
 	{
 		if (FileOf(Part, Name) == nullptr) continue;
 		Regions.Add({Region.View, static_cast<uint8>(Region.PictureFirstU() + Part.U), static_cast<uint8>(Region.PictureFirstV() + Part.V),
 			static_cast<uint16>(Part.Width), static_cast<uint16>(Part.Height)});
+		++Drawn;
+		Covered += static_cast<int64>(Part.Width) * Part.Height;
+	}
+	if ((Drawn > 1 || Covered < static_cast<int64>(Region.PictureTexelsWide()) * Region.PictureTexelsHigh())
+		&& RectanglePart(Vram, Region, Weltall::TextureRegionKey(Vram, Region)))
+	{
+		Regions.Add(Region);
 	}
 }
 
@@ -195,22 +331,71 @@ TOptional<FBeetleTexturePacks::FCover> FBeetleTexturePacks::Cover(const Weltall:
 {
 	if (Files.IsEmpty()) return {};
 	FCover Found;
-	Weltall::FSha1 Hash;
-	Hash.Update(std::span(reinterpret_cast<const uint8*>(&RegionKey), sizeof(RegionKey)));
+	int64 Covered = 0;
 	for (const Weltall::FBeetleTexturePart& Part : Weltall::BeetleTextureParts(Vram, Region))
 	{
 		Weltall::FBeetleTextureName Name;
 		const FFile* File = FileOf(Part, Name);
 		if (File == nullptr) continue;
-		const int32 Placed[] = {Part.UploadUnitsWide, Part.UploadUnitsHigh, Part.FromU, Part.FromV, Part.U, Part.V, Part.Width, Part.Height};
-		Hash.Update(std::span(reinterpret_cast<const uint8*>(&Name), sizeof(Name)));
-		Hash.Update(std::span(reinterpret_cast<const uint8*>(Placed), sizeof(Placed)));
 		Found.Parts.Add({File->Path, Part});
-		bool bLogged = false;
-		Used.Add(FileKey(Name), &bLogged);
-		if (!bLogged) UE_LOG(LogWeltall, Verbose, TEXT("Texture pack picture in use: %s"), *File->Path);
+		Covered += static_cast<int64>(Part.Width) * Part.Height;
+	}
+	// One upload's picture over the whole region is the pack's own drawing of it, and stays. Uploads' pictures that
+	// leave part of the region to its own texels, or meet inside it (a sheet uploaded in strips), show seams: a picture
+	// named by the rectangle drawn, made for this very region, shows instead where the pack has one.
+	static const bool bDiag = !FPlatformMisc::GetEnvironmentVariable(TEXT("WELTALL_SPRITE_DIAG")).IsEmpty();
+	static int32 DiagLines = 0;
+	static TSet<uint64> DiagSeen;
+	const std::vector<Weltall::FBeetleTexturePart> DiagUnder = bDiag ? Weltall::BeetleTextureParts(Vram, Region) : std::vector<Weltall::FBeetleTexturePart>();
+	const bool bCharacter = !DiagUnder.empty() && DiagUnder.front().Kind == Weltall::EVramUploadKind::Characters;
+	if (bDiag && bCharacter && DiagLines < 3000 && Region.PictureTexelsWide() <= 64 && Region.PictureTexelsHigh() <= 64 && !DiagSeen.Contains(RegionKey))
+	{
+		DiagSeen.Add(RegionKey);
+		++DiagLines;
+		FString Line = FString::Printf(TEXT("SpriteDiag cover: view %08x %d,%d %dx%d key %016llx: %d upload pictures over %lld of %d texels;"),
+			Region.View, Region.PictureFirstU(), Region.PictureFirstV(), Region.PictureTexelsWide(), Region.PictureTexelsHigh(), RegionKey,
+			Found.Parts.Num(), Covered, Region.PictureTexelsWide() * Region.PictureTexelsHigh());
+		for (const Weltall::FBeetleTexturePart& Part : Weltall::BeetleTextureParts(Vram, Region))
+		{
+			Weltall::FBeetleTextureName Name;
+			Line += FString::Printf(TEXT(" [upload %x-%x %dx%d units part %d,%d %dx%d %s]"), Part.Upload, Part.Palette, Part.UploadUnitsWide, Part.UploadUnitsHigh,
+				Part.U, Part.V, Part.Width, Part.Height, FileOf(Part, Name) ? TEXT("IN PACK") : TEXT("-"));
+		}
+		const std::vector<Weltall::FBeetleTexturePart> Under = Weltall::BeetleTextureParts(Vram, Region);
+		const auto Rects = Weltall::BeetleRectangleParts(Vram, Region, Under.empty() ? Weltall::EVramUploadKind::Other : Under.front().Kind);
+		for (std::size_t Index = 0; Index < Rects.size() && Index < 3; ++Index)
+		{
+			Weltall::FBeetleTextureName Name;
+			Line += FString::Printf(TEXT(" {rect %x-%x %dx%d %s}"), Rects[Index].Upload, Rects[Index].Palette, Rects[Index].UploadUnitsWide, Rects[Index].UploadUnitsHigh,
+				FileOf(Rects[Index], Name) ? TEXT("IN PACK") : TEXT("-"));
+		}
+		UE_LOG(LogWeltall, Display, TEXT("%s"), *Line);
+	}
+	if (Found.Parts.Num() > 1 || Covered < static_cast<int64>(Region.PictureTexelsWide()) * Region.PictureTexelsHigh())
+	{
+		const TOptional<Weltall::FBeetleTexturePart> Rectangle = RectanglePart(Vram, Region, RegionKey);
+		Weltall::FBeetleTextureName Name;
+		if (const FFile* File = Rectangle ? FileOf(*Rectangle, Name) : nullptr)
+		{
+			Found.Parts.Reset();
+			Found.Parts.Add({File->Path, *Rectangle, true});
+		}
 	}
 	if (Found.Parts.IsEmpty()) return {};
+	Weltall::FSha1 Hash;
+	Hash.Update(std::span(reinterpret_cast<const uint8*>(&RegionKey), sizeof(RegionKey)));
+	for (const FPart& Part : Found.Parts)
+	{
+		Weltall::FBeetleTextureName Name;
+		FileOf(Part.Part, Name);
+		const Weltall::FBeetleTexturePart& Placed = Part.Part;
+		const int32 Where[] = {Placed.UploadUnitsWide, Placed.UploadUnitsHigh, Placed.FromU, Placed.FromV, Placed.U, Placed.V, Placed.Width, Placed.Height};
+		Hash.Update(std::span(reinterpret_cast<const uint8*>(&Name), sizeof(Name)));
+		Hash.Update(std::span(reinterpret_cast<const uint8*>(Where), sizeof(Where)));
+		bool bLogged = false;
+		Used.Add(FileKey(Name), &bLogged);
+		if (!bLogged) UE_LOG(LogWeltall, Verbose, TEXT("Texture pack picture in use%s: %s"), Part.bRectangle ? TEXT(", by its rectangle") : TEXT(""), *Part.File);
+	}
 	Found.Key = Weltall::AssetKeyOfDigest(Hash.Finish());
 	return Found;
 }
@@ -218,8 +403,9 @@ TOptional<FBeetleTexturePacks::FCover> FBeetleTexturePacks::Cover(const Weltall:
 TFunction<TSharedPtr<FTextureModImage>()> FBeetleTexturePacks::Maker(IImageWrapperModule& Wrappers, const std::filesystem::path& Root,
 	const Weltall::FVram& Vram, const Weltall::FTextureRegion& Region, FCover Cover, int64 MaxPixels) const
 {
+	const bool bCloseSeams = (ShownKinds & Weltall::FTexturePackKinds::RectangleNamesBit) != 0;
 	return [Module = &Wrappers, Root, Pictures = Pictures, Original = Weltall::DecodeTextureRegionKinds(Vram, Region), Cover = MoveTemp(Cover),
-		Per = TexelsInUnit(Region), MaxPixels]() -> TSharedPtr<FTextureModImage>
+		Per = TexelsInUnit(Region), MaxPixels, bCloseSeams]() -> TSharedPtr<FTextureModImage>
 	{
 		struct FRead
 		{
@@ -285,6 +471,11 @@ TFunction<TSharedPtr<FTextureModImage>()> FBeetleTexturePacks::Maker(IImageWrapp
 				}
 			}
 		}
+		for (const FRead& Read : Reads)
+		{
+			if (Read.Part->bRectangle) ExtendRectangle(*Made, Read.Part->Part, Scale);
+		}
+		if (bCloseSeams) CloseSeams(*Made, Original, Scale);
 		return Made;
 	};
 }

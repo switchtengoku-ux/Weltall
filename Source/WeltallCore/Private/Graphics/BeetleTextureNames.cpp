@@ -132,4 +132,107 @@ namespace Weltall
 		}
 		return Parts;
 	}
+
+	std::vector<FBeetleTexturePart> BeetleRectangleParts(const FVram& Vram, const FTextureRegion& Region, EVramUploadKind Kind)
+	{
+		std::vector<FBeetleTexturePart> Parts;
+		const FTexturePage Page = TextureViewPage(Region.View);
+		const int32 Wide = Region.PictureTexelsWide();
+		const int32 High = Region.PictureTexelsHigh();
+		if (Page.Y >= FVram::Height || Wide <= 0 || High <= 0)
+		{
+			return Parts;
+		}
+		const int32 Per = TexelsInUnit(Page.Depth);
+		std::array<uint16, 256> Colors{};
+		const std::span<const uint16> Clut = ReadTextureViewClut(Vram, Region.View, Colors);
+		const uint32 Palette = Clut.empty() ? 0 : Crc32OfUnits(Clut);
+		struct FTrim
+		{
+			int32 Left, Right, Top, Bottom;
+		};
+		std::vector<FTrim> Trims;
+		for (const int32 Top : {0, 1})
+		{
+			for (const int32 Bottom : {0, 1})
+			{
+				for (const int32 Left : {0, 1})
+				{
+					for (const int32 Right : {0, 1})
+					{
+						Trims.push_back({Left, Right, Top, Bottom});
+					}
+				}
+			}
+		}
+		// The whole picture first, then the larger rectangles before the smaller, in a fixed order.
+		std::stable_sort(Trims.begin(), Trims.end(), [Wide, High](const FTrim& A, const FTrim& B)
+		{
+			return (Wide - A.Left - A.Right) * (High - A.Top - A.Bottom) > (Wide - B.Left - B.Right) * (High - B.Top - B.Bottom);
+		});
+		std::vector<uint16> Units;
+		// First the rectangle as the pack's sprite pieces are named (xenogears-hd's npc_rects.py): the units from the
+		// piece's first texel's up to the one past its last texel but one, its rows whole.
+		{
+			const int32 FirstUnit = Region.PictureFirstU() / Per;
+			const int32 Units4 = (Region.PictureFirstU() + Wide + 1) / Per - FirstUnit;
+			if (Per == 4 && Units4 > 0 && Page.Y + Region.PictureFirstV() + High - 1 < FVram::Height)
+			{
+				for (int32 Row = 0; Row < High; ++Row)
+				{
+					for (int32 Unit = 0; Unit < Units4; ++Unit)
+					{
+						Units.push_back(Vram.At(Page.X + FirstUnit + Unit, Page.Y + Region.PictureFirstV() + Row));
+					}
+				}
+				FBeetleTexturePart Found;
+				Found.Upload = Crc32OfUnits(Units);
+				Found.Palette = Palette;
+				Found.ReducedPalette = Palette;
+				Found.UploadUnitsWide = Units4;
+				Found.UploadUnitsHigh = High;
+				Found.FromU = Region.PictureFirstU() - FirstUnit * Per;
+				Found.Width = std::min(Wide, Units4 * Per - Found.FromU);
+				Found.Height = High;
+				Found.Kind = Kind;
+				Parts.push_back(Found);
+			}
+		}
+		for (const FTrim& Trim : Trims)
+		{
+			const int32 First = Region.PictureFirstU() + Trim.Left;
+			const int32 Last = Region.PictureFirstU() + Wide - 1 - Trim.Right;
+			const int32 Top = Region.PictureFirstV() + Trim.Top;
+			const int32 Bottom = Region.PictureFirstV() + High - 1 - Trim.Bottom;
+			if (Last < First || Bottom < Top || Page.Y + Bottom >= FVram::Height)
+			{
+				continue;
+			}
+			const int32 FirstUnit = First / Per;
+			const int32 LastUnit = Last / Per;
+			Units.clear();
+			for (int32 Row = Top; Row <= Bottom; ++Row)
+			{
+				for (int32 Unit = FirstUnit; Unit <= LastUnit; ++Unit)
+				{
+					Units.push_back(Vram.At(Page.X + Unit, Page.Y + Row));
+				}
+			}
+			FBeetleTexturePart Found;
+			Found.Upload = Crc32OfUnits(Units);
+			Found.Palette = Palette;
+			Found.ReducedPalette = Palette;
+			Found.UploadUnitsWide = LastUnit - FirstUnit + 1;
+			Found.UploadUnitsHigh = Bottom - Top + 1;
+			Found.FromU = First - FirstUnit * Per;
+			Found.FromV = 0;
+			Found.U = Trim.Left;
+			Found.V = Trim.Top;
+			Found.Width = Last - First + 1;
+			Found.Height = Bottom - Top + 1;
+			Found.Kind = Kind;
+			Parts.push_back(Found);
+		}
+		return Parts;
+	}
 }

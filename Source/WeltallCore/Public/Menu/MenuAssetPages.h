@@ -11,7 +11,7 @@ namespace Weltall
 {
 	namespace AssetRow
 	{
-		inline constexpr int32 External = 0, Capture = 1, Textures = 8, Text = 9, Dump = 10, Music = 11, Status = 12;
+		inline constexpr int32 External = 0, Capture = 1, RectangleNames = 8, Textures = 9, Text = 10, Dump = 11, Music = 12, Status = 13;
 		/** The texture packs' kinds of picture, each shown or not: FTexturePackKinds in its order. */
 		inline constexpr int32 FirstPackKind = 2, PackKinds = 6;
 	}
@@ -54,7 +54,7 @@ namespace Weltall
 		virtual void CancelExport() = 0;
 	};
 
-	/** The texture packs' kind of picture a row shows or hides, null for another row. */
+	/** The texture packs' kind of picture a row shows or hides (or their pictures named by rectangle), null for another row. */
 	WELTALLCORE_API bool* AssetRowPackKind(FTexturePackKinds& Kinds, int32 Row);
 
 	/** The export an action row starts, none for another row. */

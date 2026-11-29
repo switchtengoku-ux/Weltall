@@ -29,6 +29,8 @@ public:
 	{
 		FString File;
 		Weltall::FBeetleTexturePart Part;
+		/** Named by the rectangle drawn: the texels it leaves out at the region's edges take the picture's nearest. */
+		bool bRectangle = false;
 	};
 
 	/** The parts of a region that packs have pictures of, and the key of the picture made from them. */
@@ -75,7 +77,12 @@ private:
 	/** The file of a part's picture and the name it has, none where no pack has one. */
 	const FFile* FileOf(const Weltall::FBeetleTexturePart& Part, Weltall::FBeetleTextureName& Name) const;
 
+	/** The part of a region a pack names by its rectangle, none where it has none: the first of BeetleRectangleParts found. */
+	TOptional<Weltall::FBeetleTexturePart> RectanglePart(const Weltall::FVram& Vram, const Weltall::FTextureRegion& Region, uint64 RegionKey) const;
+
 	TMap<uint64, FFile> Files;
+	/** RectanglePart's answers by region key (the region's texels and palette): most regions are asked for every frame. */
+	mutable TMap<uint64, TOptional<Weltall::FBeetleTexturePart>> Rectangles;
 	uint8 ShownKinds = 0xFF;
 	TSharedRef<FBeetlePictureCache> Pictures;
 	/** The files a cover has used, each logged the first time. */

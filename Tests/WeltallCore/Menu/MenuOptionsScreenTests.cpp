@@ -147,6 +147,10 @@ TEST_CASE("The Assets page changes replacements and starts, refreshes and cancel
 	{
 		Press(Menu, EPadButton::Down);
 	}
+	// Past the kinds, the pictures named by the rectangle drawn: Confirm turns them off.
+	Press(Menu, EPadButton::Cross);
+	CHECK_FALSE(Settings.Current.PackKinds.bRectangleNames);
+	Press(Menu, EPadButton::Down);
 	Press(Menu, EPadButton::Cross);
 	CHECK(Exporter.Starts == 1);
 	CHECK(Exporter.Started == EAssetExportKind::Textures);

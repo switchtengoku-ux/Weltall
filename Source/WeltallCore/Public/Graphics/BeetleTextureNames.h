@@ -59,4 +59,13 @@ namespace Weltall
 
 	/** The parts of uploads under the picture a region shows (FTextureRegion::PictureFirstU and on), as VRAM keeps them. */
 	WELTALLCORE_API std::vector<FBeetleTexturePart> BeetleTextureParts(const FVram& Vram, const FTextureRegion& Region);
+
+	/**
+	 * The names a pack may give the picture a region shows by the rectangle drawn rather than by an upload (as
+	 * xenogears-hd names sprites whose sheets are uploaded in strips): each a part whose "upload" is the rectangle's
+	 * VRAM units, its texels widened to whole units, and whose name is their CRC-32 (FVramUpload::Crc's way) with the
+	 * view's palette. The game's UVs cover a texel less than a sprite's size, so the rectangle is also tried a texel in
+	 * from each side; the whole picture first, then the larger before the smaller. Kind is what the parts show as.
+	 */
+	WELTALLCORE_API std::vector<FBeetleTexturePart> BeetleRectangleParts(const FVram& Vram, const FTextureRegion& Region, EVramUploadKind Kind);
 }

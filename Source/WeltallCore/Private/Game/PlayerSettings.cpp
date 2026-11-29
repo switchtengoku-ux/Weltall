@@ -342,6 +342,7 @@ namespace Weltall
 			Visitor.Flag("assets.packs.characters", Settings.PackKinds.bCharacters);
 			Visitor.Flag("assets.packs.scenery", Settings.PackKinds.bScenery);
 			Visitor.Flag("assets.packs.models_and_effects", Settings.PackKinds.bModelsAndEffects);
+			Visitor.Flag("assets.packs.rectangle_names", Settings.PackKinds.bRectangleNames);
 
 			Visitor.Flag("game.chapter_cards", Settings.bChapterCards);
 			Visitor.Choice("game.text_speed", Settings.TextSpeed, {"original", "double", "quadruple", "instant"});
@@ -416,7 +417,7 @@ namespace Weltall
 		const auto Bit = [](bool bShows, EVramUploadKind Kind) { return bShows ? static_cast<uint8>(1u << static_cast<uint32>(Kind)) : uint8{0}; };
 		return static_cast<uint8>(Bit(true, EVramUploadKind::Other) | Bit(bText, EVramUploadKind::Text) | Bit(bPortraits, EVramUploadKind::Portraits)
 			| Bit(bMenusAndHud, EVramUploadKind::MenusAndHud) | Bit(bCharacters, EVramUploadKind::Characters) | Bit(bScenery, EVramUploadKind::Scenery)
-			| Bit(bModelsAndEffects, EVramUploadKind::ModelsAndEffects));
+			| Bit(bModelsAndEffects, EVramUploadKind::ModelsAndEffects) | (bRectangleNames ? RectangleNamesBit : uint8{0}));
 	}
 
 	std::string WritePlayerSettings(const FPlayerSettings& Settings)

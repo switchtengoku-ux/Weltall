@@ -294,6 +294,7 @@ namespace Weltall::OptionsText
 			{"Pack scenery", {"Shows a texture pack's", "maps and backgrounds.", "Off keeps the game's own."}},
 			{"Pack models/FX", {"Shows a texture pack's Gears,", "3D models and effects.", "Off keeps the game's own."}},
 		}};
+		inline constexpr FRow RectangleNames{"Pack sprite fixes", {"Finds pack sprites named by", "the area drawn, and closes the", "gaps between their pieces."}};
 		inline constexpr FRow Textures{"Export textures", {"Saves all textures as PNG", "files to edit. Existing files", "are kept."}};
 		inline constexpr FRow Text{"Export text", {"Saves the game's text and", "font as files to edit.", "Existing files are kept."}};
 		inline constexpr FRow Export{"Dump disc assets", {"Copies every file on your", "discs to Assets. Existing", "files are kept."}};

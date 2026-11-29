@@ -53,14 +53,22 @@ namespace Weltall
 	/** Which kinds of picture a texture pack shows; every kind until the player hides one. */
 	struct FTexturePackKinds
 	{
+		/** The bit of Shown() past the upload kinds' that stands for bRectangleNames. */
+		static constexpr uint8 RectangleNamesBit = 0x80;
+
 		bool bText = true;
 		bool bPortraits = true;
 		bool bMenusAndHud = true;
 		bool bCharacters = true;
 		bool bScenery = true;
 		bool bModelsAndEffects = true;
+		/**
+		 * A pack's pictures named by the rectangle drawn (BeetleRectangleParts) show where no upload's picture does, and the
+		 * gaps a pack's pictures leave inside the original's silhouette are closed.
+		 */
+		bool bRectangleNames = true;
 
-		/** Bit k for EVramUploadKind k a pack shows: Other always. */
+		/** Bit k for EVramUploadKind k a pack shows: Other always; and RectangleNamesBit while bRectangleNames. */
 		WELTALLCORE_API uint8 Shown() const;
 
 		bool operator==(const FTexturePackKinds&) const = default;
