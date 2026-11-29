@@ -4,6 +4,7 @@
 
 #include "Async/Async.h"
 #include "Graphics/TextureRegion.h"
+#include "Graphics/VramUploads.h"
 #include "HAL/FileManager.h"
 #include "IImageWrapperModule.h"
 #include "Misc/CoreDelegates.h"
@@ -46,6 +47,8 @@ namespace
 	bool bReplacements = false;
 	bool bCaptures = false;
 	uint8 PackKinds = 0xFF;
+	/** The game's own character sprites shown in place of the replaced ones (FTextureModLibrary::SetComparing). */
+	bool bComparing = false;
 	uint64 ConfigGeneration = 0;
 	uint64 Uses = 0;
 	int64 CacheBytes = 0;
@@ -178,6 +181,13 @@ namespace
 	}
 }
 
+/** The kinds of pack picture shown: the player's, less the characters' while comparing. */
+static uint8 ShownKinds()
+{
+	constexpr uint8 Characters = static_cast<uint8>(1u << static_cast<uint32>(Weltall::EVramUploadKind::Characters));
+	return bComparing ? static_cast<uint8>(PackKinds & ~Characters) : PackKinds;
+}
+
 void FTextureModLibrary::Configure(FString Folder, bool bEnabled, bool bCapture, uint8 ShownPackKinds)
 {
 	if (TextureFolder == Folder && bReplacements == bEnabled && bCaptures == bCapture && PackKinds == ShownPackKinds) return;
@@ -194,7 +204,7 @@ void FTextureModLibrary::Configure(FString Folder, bool bEnabled, bool bCapture,
 	bReplacements = bEnabled;
 	bCaptures = bCapture;
 	PackKinds = ShownPackKinds;
-	Files.ShowPackKinds(PackKinds);
+	Files.ShowPackKinds(ShownKinds());
 	++ConfigGeneration;
 	Loaded.Empty();
 	CacheBytes = 0;
@@ -202,6 +212,18 @@ void FTextureModLibrary::Configure(FString Folder, bool bEnabled, bool bCapture,
 	if (bCaptures) FindOriginals(); else Saved.Empty();
 	FSpriteFramePictures::Configure(TextureFolder, bReplacements);
 }
+
+void FTextureModLibrary::SetComparing(bool bOn)
+{
+	if (bComparing == bOn) return;
+	bComparing = bOn;
+	Files.ShowPackKinds(ShownKinds());
+	FSpriteFramePictures::SetHidden(bOn);
+	// The replacements bound to the drawn textures are looked up again (FTextureReplacementBindings).
+	++ConfigGeneration;
+}
+
+bool FTextureModLibrary::IsComparing() { return bComparing; }
 
 uint64 FTextureModLibrary::Generation() { return ConfigGeneration; }
 bool FTextureModLibrary::IsActive() { return bReplacements || bCaptures; }
@@ -211,7 +233,8 @@ bool FTextureModLibrary::IsCapturing() { return bCaptures; }
 FTextureModLookup FTextureModLibrary::Find(uint64 Key, int32 Width, int32 Height, int64 MaxPixels)
 {
 	FTextureModLookup Lookup;
-	if (!bReplacements || !Files.Contains(Key) || LookUp(Key, MaxPixels, Lookup)) return Lookup;
+	// Pictures named by their region's key are character sprites in the packs this is made for: none while comparing.
+	if (!bReplacements || bComparing || !Files.Contains(Key) || LookUp(Key, MaxPixels, Lookup)) return Lookup;
 	ForgetUnused();
 	StartDecode(Key, Files.SheetOf(Key), Files.Reader(Key, Width, Height, MaxPixels));
 	Lookup.bPending = true;
