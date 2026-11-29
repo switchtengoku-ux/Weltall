@@ -308,6 +308,8 @@ namespace Weltall
 			Visitor.Level("crt.corners", Crt.Corners, 0, FCrtLook::Steps);
 			Visitor.Level("crt.vignette", Crt.Vignette, 0, FCrtLook::Steps);
 			Visitor.Flag("display.pause_in_background", Settings.Display.bPauseInBackground);
+			Visitor.Flag("display.pause_in_window", Settings.Display.bPauseInWindow);
+			Visitor.Choice("display.window_mouse", Settings.Display.WindowMouse, {"captured", "free"});
 
 			auto& Field = Settings.Field;
 			Visitor.Choice("field.sorting", Field.Sorting, {"painters_order", "per_pixel", "scenery_too"});

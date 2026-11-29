@@ -187,7 +187,8 @@ Weltall::FDisplayModes UGameWindowSubsystem::Modes() const
 bool UGameWindowSubsystem::IsHeldInBackground() const
 {
 	// A run nobody attends has no window to be in use.
-	return HasOwnWindow() && !FApp::IsUnattended() && GetGameInstance()->GetSubsystem<UPlayerSettingsSubsystem>()->Settings().Display.bPauseInBackground
+	const Weltall::FDisplayOptions& Display = GetGameInstance()->GetSubsystem<UPlayerSettingsSubsystem>()->Settings().Display;
+	return HasOwnWindow() && !FApp::IsUnattended() && Display.bPauseInBackground && (Display.bPauseInWindow || Display.bFullScreen)
 		&& !FApp::HasFocus();
 }
 

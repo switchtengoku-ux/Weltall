@@ -188,6 +188,8 @@ TEST_CASE("The settings' text lists every setting and reads back the same", "[Se
 	CHECK(Crt.CustomCrt.Vignette == 0);
 	CHECK(ValueOf(Defaults, "display.pause_in_background") == "true");
 	CHECK(ValueOf(Defaults, "sound.in_background") == "false");
+	CHECK(ValueOf(Defaults, "display.pause_in_window") == "true");
+	CHECK(ValueOf(Defaults, "display.window_mouse") == "captured");
 	CHECK(ReadPlayerSettings("sound.in_background = true\ndisplay.pause_in_background = false\n").Display
 		== FDisplayOptions{{}, EDisplayAspect::Window, false, true});
 	CHECK(ValueOf(Defaults, "camera.zoom") == "1.25");

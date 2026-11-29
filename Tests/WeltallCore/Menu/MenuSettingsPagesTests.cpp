@@ -635,10 +635,46 @@ TEST_CASE("The Display page cycles the field compass through four placements and
 	CHECK(Settings.Field.Compass == ECompassPlacement::Wide);
 }
 
+TEST_CASE("The pause in background can leave the window alone, and the mouse can be free in a window", "[Menu]")
+{
+	FPlayerSettings Settings;
+	bool bCustomPicked = false;
+	const int32 Pause = FSettingsPages::RowCount(ESettingsPage::Display, WideDisplay) - 3;
+	const int32 Mouse = FSettingsPages::RowCount(ESettingsPage::Display, WideDisplay) - 1;
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Pause, Settings, false, WideDisplay).Label == Text::Display::PauseInBackground.Label);
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Mouse, Settings, false, WideDisplay).Label == Text::Display::WindowMouse.Label);
+
+	// On, off, then in full screen only, round to on; and back.
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Pause, Settings, false, WideDisplay).Value == "On");
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, Pause, 1, Settings, bCustomPicked, WideDisplay));
+	CHECK_FALSE(Settings.Display.bPauseInBackground);
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, Pause, 1, Settings, bCustomPicked, WideDisplay));
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Pause, Settings, false, WideDisplay).Value == "Full screen");
+	CHECK(Settings.Display.bPauseInBackground);
+	CHECK_FALSE(Settings.Display.bPauseInWindow);
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, Pause, 1, Settings, bCustomPicked, WideDisplay));
+	CHECK(Settings.Display.bPauseInBackground);
+	CHECK(Settings.Display.bPauseInWindow);
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, Pause, -1, Settings, bCustomPicked, WideDisplay));
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Pause, Settings, false, WideDisplay).Value == "Full screen");
+
+	// The mouse: held by the game at first, then free.
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Mouse, Settings, false, WideDisplay).Value == "Captured");
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, Mouse, 1, Settings, bCustomPicked, WideDisplay));
+	CHECK(Settings.Display.WindowMouse == EWindowMouse::Free);
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, Mouse, Settings, false, WideDisplay).Value == "Free");
+
+	// Both are saved.
+	const FPlayerSettings Read = ReadPlayerSettings(WritePlayerSettings(Settings));
+	CHECK(Read.Display.WindowMouse == EWindowMouse::Free);
+	CHECK(Read.Display.bPauseInBackground);
+	CHECK_FALSE(Read.Display.bPauseInWindow);
+}
+
 TEST_CASE("The window's size is chosen among the display's, from the window's own", "[Menu]")
 {
-	// Without window controls, the page begins with the picture's shape.
-	CHECK(FSettingsPages::RowCount(ESettingsPage::Display, WideDisplay) == FSettingsPages::RowCount(ESettingsPage::Display) + 2);
+	// Without window controls, the page begins with the picture's shape, and has no mouse in a window at its end.
+	CHECK(FSettingsPages::RowCount(ESettingsPage::Display, WideDisplay) == FSettingsPages::RowCount(ESettingsPage::Display) + 3);
 	CHECK(FSettingsPages::Row(ESettingsPage::Display, 0, {}).Label == Text::Display::Aspect.Label);
 	CHECK(FSettingsPages::Row(ESettingsPage::Display, 2, {}, false, WideDisplay).Label == Text::Display::Aspect.Label);
 
@@ -689,7 +725,7 @@ TEST_CASE("Fullscreen can be set and saved when the display reports no resolutio
 	const FSettingsContext Context{{{}, {1280, 720}, true}, {}};
 	FPlayerSettings Settings;
 	bool bCustomPicked = false;
-	CHECK(FSettingsPages::RowCount(ESettingsPage::Display, Context) == FSettingsPages::RowCount(ESettingsPage::Display) + 1);
+	CHECK(FSettingsPages::RowCount(ESettingsPage::Display, Context) == FSettingsPages::RowCount(ESettingsPage::Display) + 2);
 	CHECK(FSettingsPages::Row(ESettingsPage::Display, 0, Settings, false, Context).Label == Text::Display::FullScreen.Label);
 	CHECK(FSettingsPages::Row(ESettingsPage::Display, 1, Settings, false, Context).Label == Text::Display::Aspect.Label);
 	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, 0, 1, Settings, bCustomPicked, Context));

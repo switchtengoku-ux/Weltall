@@ -37,12 +37,16 @@ protected:
 	virtual void UpdateForceFeedback(IInputInterface* InputInterface, const int32 ControllerId) override;
 
 private:
-	/** The player's settings changed: the keys follow their bindings. */
+	/** The player's settings changed: the keys follow their bindings, the mouse its setting. */
 	void FollowBindings();
+	/** The mouse held by the game, or, in a window with the Free setting, its cursor shown and held only while a button is. */
+	void FollowMouse();
 	UEnhancedInputLocalPlayerSubsystem* InputSubsystem() const;
 
 	UPROPERTY()
 	TObjectPtr<UPadActions> Pad;
 
 	FDelegateHandle SettingsChanged;
+	bool bMouseFollowed = false;
+	bool bMouseFree = false;
 };

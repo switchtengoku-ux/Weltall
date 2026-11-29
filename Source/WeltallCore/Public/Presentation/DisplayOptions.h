@@ -35,6 +35,13 @@ namespace Weltall
 		Custom,
 	};
 
+	/** The mouse in a window: held by the game, or free to leave it, the view turning while a button is held. */
+	enum class EWindowMouse : uint8
+	{
+		Captured,
+		Free,
+	};
+
 	/** How the player has the game's window. */
 	struct FDisplayOptions
 	{
@@ -52,6 +59,10 @@ namespace Weltall
 		FCrtLook CustomCrt = FCrtLook::Monitor();
 		/** Every game screen is drawn at a whole number of display pixels a pixel, the picture smaller for it (PictureArea). */
 		bool bIntegerScaling = false;
+		/** With bPauseInBackground, the game stops in a window too; off, only full screen does. */
+		bool bPauseInWindow = true;
+		/** The mouse while the game is in a window (never full screen, where the game always holds it). */
+		EWindowMouse WindowMouse = EWindowMouse::Captured;
 
 		bool operator==(const FDisplayOptions&) const = default;
 	};

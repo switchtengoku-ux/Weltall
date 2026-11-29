@@ -37,7 +37,7 @@ void AWeltallPlayerController::BeginPlay()
 		Input->AddMappingContext(Pad->Mapping(), 0);
 	}
 	SettingsChanged = Settings->OnSettingsChanged.AddUObject(this, &AWeltallPlayerController::FollowBindings);
-	SetInputMode(FInputModeGameOnly());
+	FollowMouse();
 }
 
 void AWeltallPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -65,6 +65,32 @@ void AWeltallPlayerController::FollowBindings()
 	{
 		Input->RequestRebuildControlMappings();
 	}
+	FollowMouse();
+}
+
+void AWeltallPlayerController::FollowMouse()
+{
+	const Weltall::FDisplayOptions& Display = GetGameInstance()->GetSubsystem<UPlayerSettingsSubsystem>()->Settings().Display;
+	const bool bFree = FPlatformProperties::SupportsWindowedMode() && !Display.bFullScreen && Display.WindowMouse == Weltall::EWindowMouse::Free;
+	if (bFree == bMouseFree && bMouseFollowed)
+	{
+		return;
+	}
+	bMouseFollowed = true;
+	bMouseFree = bFree;
+	if (bFree)
+	{
+		// The cursor shows over the window and leaves it; a held button takes the mouse, hidden, to turn the view.
+		FInputModeGameAndUI Free;
+		Free.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		Free.SetHideCursorDuringCapture(true);
+		SetInputMode(Free);
+	}
+	else
+	{
+		SetInputMode(FInputModeGameOnly());
+	}
+	SetShowMouseCursor(bFree);
 }
 
 UEnhancedInputLocalPlayerSubsystem* AWeltallPlayerController::InputSubsystem() const

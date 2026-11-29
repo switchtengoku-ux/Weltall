@@ -154,11 +154,23 @@ namespace Weltall
 		namespace Display
 		{
 			enum : int32 { FullScreen, WindowSize, Aspect, IntegerScaling, Sorting, SceneryFilter, SpriteFilter, MovieFilter, Crt, AntiAliasing, Culling, Pilots, Gears, ChapterCards, TextSpeed, AutoAdvance,
-				BattleSpeed, BattleFlashes, BackgroundPause, Compass, Count };
+				BattleSpeed, BattleFlashes, BackgroundPause, Compass, WindowMouse, Count };
 
 			int32 Hidden(const FDisplayModes& Modes)
 			{
 				return (Modes.bSupportsFullscreen ? 0 : 1) + (Modes.WindowSizes.empty() ? 1 : 0);
+			}
+
+			/** Rows the page leaves out at its end: the mouse in a window, where there is no window to leave. */
+			int32 HiddenAtEnd(const FDisplayModes& Modes)
+			{
+				return Modes.bSupportsFullscreen ? 0 : 1;
+			}
+
+			/** On, off, or in full screen only. */
+			int32 BackgroundPauseChoice(const FDisplayOptions& Display)
+			{
+				return !Display.bPauseInBackground ? 1 : Display.bPauseInWindow ? 0 : 2;
 			}
 
 			int32 RowIndex(const FDisplayModes& Modes, int32 Row)
@@ -260,7 +272,7 @@ namespace Weltall
 		switch (Page)
 		{
 		case ESettingsPage::Display:
-			return Display::Count - Display::Hidden(Context.Display);
+			return Display::Count - Display::Hidden(Context.Display) - Display::HiddenAtEnd(Context.Display);
 		case ESettingsPage::Sound:
 			return SoundPage::RowCount(Context.Sound);
 		case ESettingsPage::Camera:
@@ -331,8 +343,10 @@ namespace Weltall
 				return Shown(Text::Display::BattleFlashes, ChoiceName(Settings.Field.BattleFlashes, Text::Display::BattleFlashesValues));
 			case Display::Compass:
 				return Shown(Text::Display::Compass, ChoiceName(Settings.Field.Compass, Text::Display::CompassValues));
+			case Display::WindowMouse:
+				return Shown(Text::Display::WindowMouse, ChoiceName(Settings.Display.WindowMouse, Text::Display::WindowMouseValues));
 			default:
-				return Shown(Text::Display::PauseInBackground, OnOff(Settings.Display.bPauseInBackground));
+				return Shown(Text::Display::PauseInBackground, std::string(Text::Display::PauseInBackgroundValues[static_cast<std::size_t>(Display::BackgroundPauseChoice(Settings.Display))]));
 			}
 		case ESettingsPage::Modding:
 			switch (Row)
@@ -546,9 +560,16 @@ namespace Weltall
 				return StepChoice(Settings.Field.BattleFlashes, Direction, 3);
 			case Display::Compass:
 				return StepChoice(Settings.Field.Compass, Direction, static_cast<int32>(OptionsText::Display::CompassValues.size()));
+			case Display::WindowMouse:
+				return StepChoice(Settings.Display.WindowMouse, Direction, static_cast<int32>(OptionsText::Display::WindowMouseValues.size()));
 			default:
-				Settings.Display.bPauseInBackground = !Settings.Display.bPauseInBackground;
+			{
+				constexpr int32 Choices = static_cast<int32>(OptionsText::Display::PauseInBackgroundValues.size());
+				const int32 Next = (Display::BackgroundPauseChoice(Settings.Display) + (Direction < 0 ? Choices - 1 : 1)) % Choices;
+				Settings.Display.bPauseInBackground = Next != 1;
+				Settings.Display.bPauseInWindow = Next != 2;
 				return true;
+			}
 			}
 		case ESettingsPage::Modding:
 			switch (Row)
