@@ -113,8 +113,11 @@ namespace Weltall
 			{
 				Move[Axis] = (After[Axis] + To.T[Axis]) - (Before[Axis] + From.T[Axis]);
 				Character.Origin[Axis] += static_cast<float>(Move[Axis]);
+				// The quad a picture of the whole frame is drawn on moves with the character's parts.
+				Character.FrameQuad.Matrix.T[Axis] += Move[Axis];
 			}
 			Move[3] = ((After[2] + To.T[2]) >> 4) - ((Before[2] + From.T[2]) >> 4);
+			Character.FrameQuad.OtIndex += Move[3];
 		}
 		for (FFieldCharacterQuad& Quad : Frame.Quads)
 		{

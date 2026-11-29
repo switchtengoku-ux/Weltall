@@ -81,5 +81,12 @@ void FollowTextureModSources(FVramTexture& Texture, const Weltall::FVram& Vram, 
 		const Weltall::FTextureRegion Whole = Regions[Index];
 		if (Whole == Weltall::WholeTextureView(Whole.View)) FTextureModLibrary::AddPackedPartRegions(Vram, Whole, Regions);
 	}
-	Texture.Follow(Vram, std::span<const Weltall::FTextureRegion>(Regions.GetData(), Regions.Num()), Models);
+	static TArray<FDirectPicture> Direct;
+	Direct.Reset();
+	for (const FFieldSceneDraw* Draw : Draws)
+	{
+		if (Draw != nullptr) Direct.Append(Draw->FramePictures);
+	}
+	Texture.Follow(Vram, std::span<const Weltall::FTextureRegion>(Regions.GetData(), Regions.Num()), Models,
+		std::span<const FDirectPicture>(Direct.GetData(), Direct.Num()));
 }

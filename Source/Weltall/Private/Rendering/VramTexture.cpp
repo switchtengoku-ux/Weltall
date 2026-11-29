@@ -101,9 +101,10 @@ void FVramTexture::SetUpscaled(bool bUpscaled)
 	}
 }
 
-bool FVramTexture::Follow(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> Seeds)
+bool FVramTexture::Follow(const Weltall::FVram& Vram, std::span<const Weltall::FTextureRegion> Regions, std::span<const Weltall::FTexturePictureSeed> Seeds,
+	std::span<const FDirectPicture> Direct)
 {
-	FollowReplacements(Vram, Regions, Seeds);
+	FollowReplacements(Vram, Regions, Seeds, Direct);
 	return Follow(Vram);
 }
 

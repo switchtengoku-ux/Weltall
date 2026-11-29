@@ -1,5 +1,7 @@
 #include "Rendering/TextureModLibrary.h"
 
+#include "SpriteFramePictures.h"
+
 #include "Async/Async.h"
 #include "Graphics/TextureRegion.h"
 #include "HAL/FileManager.h"
@@ -198,6 +200,7 @@ void FTextureModLibrary::Configure(FString Folder, bool bEnabled, bool bCapture,
 	CacheBytes = 0;
 	if (bReplacements) Files.Find(*Wrappers, TextureFolder, CanonicalFolder, OriginalsFolder); else Files.Empty();
 	if (bCaptures) FindOriginals(); else Saved.Empty();
+	FSpriteFramePictures::Configure(TextureFolder, bReplacements);
 }
 
 uint64 FTextureModLibrary::Generation() { return ConfigGeneration; }

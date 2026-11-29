@@ -10,6 +10,7 @@
 #include "Field/FieldSpriteModels.h"
 #include "Field/FieldScrolls.h"
 #include "Foundation/Types.h"
+#include "Graphics/Sprite.h"
 #include "Graphics/SpriteDrawing.h"
 #include "Graphics/Vram.h"
 #include "Presentation/DrawList.h"
@@ -35,6 +36,25 @@ namespace Weltall
 		bool bOnFloor = false;
 		/** Which of the sprite's pieces the pass drew: all of them, or those on one side of its wading line. */
 		ESpriteClip Clip = ESpriteClip::None;
+		/**
+		 * The frame shown, by what it looks like (Graphics/SpriteFrameKeys.h), and the quad a picture of the whole frame
+		 * would be drawn on in place of its parts; FrameKey 0 when the sprite cannot be drawn whole.
+		 */
+		uint64 FrameKey = 0;
+		uint64 FrameShape = 0;
+		uint64 FrameLoose = 0;
+		/** The frame's parts, named (FrameKey) once the tick's sprite uploads are in VRAM. */
+		std::vector<FSpritePart> FrameParts;
+		/** Diagnostics: the first parts' cells (their texture keys) and places, to find a frame no picture matched. */
+		std::array<uint64, 8> DiagCells{};
+		std::array<int16, 16> DiagPlaces{};
+		uint8 DiagParts = 0;
+		uint32 DiagDrawFlags = 0;
+		FSpriteQuad FrameQuad;
+		/** Whether FrameQuad holds the whole frame's quad (the frame has a key, but some sprites cannot be drawn whole). */
+		bool bFrameQuad = false;
+		/** Why not, for the diagnostic: 1 anchored groups, 2 hidden groups, 3 flipped upside down, 4 no parts. */
+		uint8 FrameRefusal = 0;
 	};
 
 	/** A quad of the characters' drawing: a sprite's part or piece, or a shadow. */

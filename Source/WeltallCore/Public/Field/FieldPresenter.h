@@ -138,6 +138,7 @@ namespace Weltall
 		std::optional<FError> LoadFaces(const FEventContext& Context);
 		/** The sprites' uploads the frame pool queued, as characters' pictures. */
 		void FlushSpriteUploads(const FEventContext& Context);
+		void NameFrames(FFieldFrame& Frame) const;
 		void CaptureScenery(const FEventContext& Context, EFieldCulling Culling, const FFieldPresentedView& Shown, FFieldFrame& Frame);
 		/** The characters' passes, drawn with the game's view From, placed as the view To shows them. */
 		void MoveCharacters(const FGteMatrix& From, const FGteMatrix& To, FFieldFrame& Frame);

@@ -122,6 +122,7 @@ bool FTextureReplacementBindings::Follow(const Weltall::FVram& Vram, std::span<c
 		const auto& [Id, Binding] = Bindings.Get(Element);
 		if (Binding.Image) Next.Add({Id.Region, Binding.Image, Binding.Palette});
 	}
+	Next.Append(Direct);
 	if (Bindings.Num() + Pictures.Num() > KeptBindings) Forget();
 	if (Next == Current) return false;
 	Swap(Next, Current);
