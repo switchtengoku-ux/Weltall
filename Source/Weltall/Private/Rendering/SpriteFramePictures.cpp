@@ -19,6 +19,7 @@ namespace
 	FCriticalSection Lock;
 	TMap<uint64, FString> Files;
 	TMap<uint64, TSharedPtr<const FTextureModImage>> Loaded;
+	bool bHidden = false;
 
 	TSharedPtr<const FTextureModImage> Read(const FString& File)
 	{
@@ -67,10 +68,16 @@ void FSpriteFramePictures::Configure(const FString& TexturesFolder, bool bEnable
 	if (!Files.IsEmpty()) UE_LOG(LogWeltall, Display, TEXT("Whole-frame sprite pictures: %d"), Files.Num());
 }
 
+void FSpriteFramePictures::SetHidden(bool bHide)
+{
+	FScopeLock Guard(&Lock);
+	bHidden = bHide;
+}
+
 bool FSpriteFramePictures::Has(uint64 Key)
 {
 	FScopeLock Guard(&Lock);
-	return Files.Contains(Key);
+	return !bHidden && Files.Contains(Key);
 }
 
 TSharedPtr<const FTextureModImage> FSpriteFramePictures::Find(uint64 Key)

@@ -50,6 +50,12 @@ public:
 	 * Weltall::EVramUploadKind k); while replacements are on, finds the PNGs the folder holds again.
 	 */
 	static void Configure(FString Folder, bool bEnabled, bool bCapture, uint8 ShownPackKinds = 0xFF);
+	/**
+	 * Comparing: the game's own character sprites show in place of the replaced ones (the whole-frame pictures, the
+	 * packs' character pictures and the pictures named by their region's key), everything else as configured.
+	 */
+	static void SetComparing(bool bOn);
+	static bool IsComparing();
 	static uint64 Generation();
 	/** Replacing or capturing. */
 	static bool IsActive();

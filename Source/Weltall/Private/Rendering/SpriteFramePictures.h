@@ -16,6 +16,8 @@ class FSpriteFramePictures
 public:
 	/** Looks the textures folder through again; none are used while texture replacement is off. */
 	static void Configure(const FString& TexturesFolder, bool bEnabled);
+	/** While hidden, no frame has a picture: the game's own sprites show (USpriteCompareSubsystem's F8). */
+	static void SetHidden(bool bHidden);
 	static bool Has(uint64 Key);
 	/** The frame's picture, read the first time it is asked for. */
 	static TSharedPtr<const FTextureModImage> Find(uint64 Key);
