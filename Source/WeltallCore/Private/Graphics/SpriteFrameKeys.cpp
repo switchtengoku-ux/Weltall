@@ -47,7 +47,8 @@ namespace Weltall
 			/** They all move their parts alike (the whole figure moved or turned as one, a lunge's step): the frame is
 			 * drawn whole with that anchor's matrix. */
 			Together,
-			/** They move their parts apart (an arm or a weapon turned about its own joint): the frame cannot be drawn whole. */
+			/** They move their parts apart (an arm or a weapon turned about its own joint): the frame is drawn whole with the
+			 * sprite's own matrix, the part's turn left out (SpriteFrameQuad). */
 			Apart,
 		};
 
@@ -157,8 +158,10 @@ namespace Weltall
 		constexpr uint32 HiddenGroupsMask = 0xFF;
 		if (Frame.IsEmpty() || Sprite.PartCount() == 0) return false;
 		uint32 MovedGroup = 0;
+		// A part turned apart from the others (an arm about its shoulder) cannot follow one picture; the picture, drawn
+		// from the frame as the sprite file holds it, is placed with the sprite's own matrix as for a still frame. The
+		// part's turn is lost for that frame, which shows the drawing rather than the sprite's low-resolution parts.
 		const EAnchorsMove Move = AnchorsMove(Sprite, MovedGroup);
-		if (Move == EAnchorsMove::Apart) return false;
 		if ((Sprite.DrawFlags >> SpriteDrawFlags::HiddenGroupsShift & HiddenGroupsMask) != 0) return false;
 		if ((Sprite.DrawFlags & SpriteDrawFlags::FlippedVertically) != 0) return false;
 		// As DrawSpriteParts places a part, for a part as large as the frame's box and its margin.
