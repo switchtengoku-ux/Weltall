@@ -2,6 +2,7 @@
 
 #include "Foundation/AssetKey.h"
 #include "Graphics/SpriteCells.h"
+#include "Graphics/SpriteDrawing.h"
 #include "Graphics/TextureRegion.h"
 
 #include <algorithm>
@@ -26,19 +27,56 @@ namespace Weltall
 
 		constexpr uint32 PartGroupMask = 0x7;
 
-		/**
-		 * Whether every anchor the parts are drawn by leaves them where the sprite's own matrix puts them: no offset, no
-		 * turn about z (one turned only about x or y is drawn with the sprite's matrix, DrawSpriteParts's GroupMatrix).
-		 */
-		bool AnchorsStill(const FSprite& Sprite)
+		bool AnchorStill(const FSpriteAnchor& Anchor)
 		{
-			if (!Sprite.bHasAnchors) return true;
+			return Anchor.OffsetX == 0 && Anchor.OffsetY == 0 && Anchor.RotationZ == 0;
+		}
+
+		bool SameAnchor(const FSpriteAnchor& A, const FSpriteAnchor& B)
+		{
+			return A.OffsetX == B.OffsetX && A.OffsetY == B.OffsetY && A.RotationX == B.RotationX && A.RotationY == B.RotationY
+				&& A.RotationZ == B.RotationZ;
+		}
+
+		/** How the anchors the parts are drawn by move them, for a picture of the whole frame. */
+		enum class EAnchorsMove : uint8
+		{
+			/** None moves its parts away from where the sprite's own matrix puts them (one turned only about x or y is
+			 * drawn with the sprite's matrix, DrawSpriteParts's GroupMatrix). */
+			Still,
+			/** They all move their parts alike (the whole figure moved or turned as one, a lunge's step): the frame is
+			 * drawn whole with that anchor's matrix. */
+			Together,
+			/** They move their parts apart (an arm or a weapon turned about its own joint): the frame cannot be drawn whole. */
+			Apart,
+		};
+
+		EAnchorsMove AnchorsMove(const FSprite& Sprite, uint32& Group)
+		{
+			if (!Sprite.bHasAnchors) return EAnchorsMove::Still;
+			bool bMoved = false;
+			bool bStillPart = false;
 			for (int32 Index = 0; Index < Sprite.PartCount(); ++Index)
 			{
-				const FSpriteAnchor& Anchor = Sprite.Anchors[Sprite.Parts[static_cast<std::size_t>(Index)].Flags & PartGroupMask];
-				if (Anchor.OffsetX != 0 || Anchor.OffsetY != 0 || Anchor.RotationZ != 0) return false;
+				const uint32 PartGroup = Sprite.Parts[static_cast<std::size_t>(Index)].Flags & PartGroupMask;
+				const FSpriteAnchor& Anchor = Sprite.Anchors[PartGroup];
+				if (AnchorStill(Anchor))
+				{
+					bStillPart = true;
+					continue;
+				}
+				if (!bMoved)
+				{
+					bMoved = true;
+					Group = PartGroup;
+				}
+				else if (!SameAnchor(Anchor, Sprite.Anchors[Group]))
+				{
+					return EAnchorsMove::Apart;
+				}
 			}
-			return true;
+			if (!bMoved) return EAnchorsMove::Still;
+			return bStillPart ? EAnchorsMove::Apart : EAnchorsMove::Together;
 		}
 
 		/** FNV-1a, 64 bits. */
@@ -117,7 +155,10 @@ namespace Weltall
 	bool SpriteFrameQuad(const FSprite& Sprite, const FGteMatrix& Matrix, int32 OtIndex, const FSpriteFrameKey& Frame, int32 Margin, FSpriteQuad& Quad)
 	{
 		constexpr uint32 HiddenGroupsMask = 0xFF;
-		if (Frame.IsEmpty() || Sprite.PartCount() == 0 || !AnchorsStill(Sprite)) return false;
+		if (Frame.IsEmpty() || Sprite.PartCount() == 0) return false;
+		uint32 MovedGroup = 0;
+		const EAnchorsMove Move = AnchorsMove(Sprite, MovedGroup);
+		if (Move == EAnchorsMove::Apart) return false;
 		if ((Sprite.DrawFlags >> SpriteDrawFlags::HiddenGroupsShift & HiddenGroupsMask) != 0) return false;
 		if ((Sprite.DrawFlags & SpriteDrawFlags::FlippedVertically) != 0) return false;
 		// As DrawSpriteParts places a part, for a part as large as the frame's box and its margin.
@@ -141,7 +182,8 @@ namespace Weltall
 		};
 		// The kernel's corners v0 to v3 go to the GPU as its corners 0, 1, 3 and 2.
 		Quad = FSpriteQuad{};
-		Quad.Matrix = Matrix;
+		// Every part moved alike by one anchor: the whole frame is drawn with that anchor's matrix, as its parts are.
+		Quad.Matrix = Move == EAnchorsMove::Together ? SpriteAnchorMatrix(Sprite, Matrix, MovedGroup) : Matrix;
 		Quad.Corners = {At(Left, Top), At(Left + Width, Top), At(Left, Top + Down), At(Left + Width, Top + Down)};
 		Quad.U0 = 0;
 		Quad.U1 = static_cast<int16>(Frame.Width + 2 * Margin);

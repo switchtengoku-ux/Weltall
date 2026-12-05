@@ -71,6 +71,9 @@ namespace Weltall
 	 */
 	WELTALLCORE_API FGteMatrix SpriteModelMatrix(const FSprite& Sprite);
 
+	/** The matrix the parts of one anchor group are drawn with (DrawSpriteParts's): Matrix, turned and moved by the group's anchor. */
+	WELTALLCORE_API FGteMatrix SpriteAnchorMatrix(const FSprite& Sprite, const FGteMatrix& Matrix, uint32 Group);
+
 	/**
 	 * The kernel's drawing of a sprite's built frame with Matrix (SpriteDrawMatrix's) into ordering-table
 	 * entry OtIndex: each part not in a hidden anchor group becomes a quad, placed by its anchor group's
