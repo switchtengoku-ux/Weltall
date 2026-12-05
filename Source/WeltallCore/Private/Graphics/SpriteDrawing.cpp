@@ -144,6 +144,11 @@ namespace Weltall
 		return Result;
 	}
 
+	FGteMatrix SpriteAnchorMatrix(const FSprite& Sprite, const FGteMatrix& Matrix, uint32 Group)
+	{
+		return GroupMatrix(Sprite, Matrix, Group);
+	}
+
 	FGteMatrix DrawSpriteParts(const FSprite& Sprite, const FGteMatrix& Matrix, int32 OtIndex, std::vector<FSpriteQuad>* Quads)
 	{
 		const int32 Shift = Sprite.SizeShift();
