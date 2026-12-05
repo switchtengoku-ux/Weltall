@@ -225,6 +225,14 @@ void FTextureModLibrary::SetComparing(bool bOn)
 
 bool FTextureModLibrary::IsComparing() { return bComparing; }
 
+int32 FTextureModLibrary::ReloadFramePictures()
+{
+	FSpriteFramePictures::Configure(TextureFolder, bReplacements);
+	// The pictures already bound to drawn frames are looked up again.
+	++ConfigGeneration;
+	return FSpriteFramePictures::Count();
+}
+
 uint64 FTextureModLibrary::Generation() { return ConfigGeneration; }
 bool FTextureModLibrary::IsActive() { return bReplacements || bCaptures; }
 bool FTextureModLibrary::IsReplacing() { return bReplacements; }
