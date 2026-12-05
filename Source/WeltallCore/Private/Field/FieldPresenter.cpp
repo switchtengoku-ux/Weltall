@@ -1,4 +1,5 @@
 #include "Field/FieldPresenter.h"
+#include "Field/FieldShowWatch.h"
 
 #include "Graphics/SpriteFrameKeys.h"
 #include "Graphics/SpriteCells.h"
@@ -585,6 +586,7 @@ namespace Weltall
 				View.DiagPlaces[At * 2 + 1] = Pieces[At].Y;
 			}
 		}
+		ShowFieldFrameToWatcher(Frame, FieldVram);
 	}
 
 	void FFieldPresenter::FlushSpriteUploads(const FEventContext& Context)
