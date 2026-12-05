@@ -56,6 +56,8 @@ public:
 	 */
 	static void SetComparing(bool bOn);
 	static bool IsComparing();
+	/** Finds the whole-frame pictures again (pictures installed while the game runs); returns how many there are. */
+	static int32 ReloadFramePictures();
 	static uint64 Generation();
 	/** Replacing or capturing. */
 	static bool IsActive();

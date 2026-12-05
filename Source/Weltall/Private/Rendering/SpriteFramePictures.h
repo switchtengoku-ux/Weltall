@@ -19,6 +19,8 @@ public:
 	/** While hidden, no frame has a picture: the game's own sprites show (USpriteCompareSubsystem's F8). */
 	static void SetHidden(bool bHidden);
 	static bool Has(uint64 Key);
+	/** How many pictures were found (their names, f, s and l, counted each). */
+	static int32 Count();
 	/** The frame's picture, read the first time it is asked for. */
 	static TSharedPtr<const FTextureModImage> Find(uint64 Key);
 	/**

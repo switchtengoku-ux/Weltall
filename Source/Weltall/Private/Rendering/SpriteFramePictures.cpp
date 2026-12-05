@@ -74,6 +74,12 @@ void FSpriteFramePictures::SetHidden(bool bHide)
 	bFramePicturesHidden = bHide;
 }
 
+int32 FSpriteFramePictures::Count()
+{
+	FScopeLock Guard(&FramePicturesLock);
+	return FramePictureFiles.Num();
+}
+
 bool FSpriteFramePictures::Has(uint64 Key)
 {
 	FScopeLock Guard(&FramePicturesLock);
