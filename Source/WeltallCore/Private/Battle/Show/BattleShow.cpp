@@ -2,6 +2,7 @@
 
 #include "Battle/BattleContext.h"
 #include "Battle/Show/BattleShowLoad.h"
+#include "Battle/Show/BattleShowWatch.h"
 #include "Battle/Show/BattleShowVram.h"
 #include "Battle/Show/BattleStageFiles.h"
 #include "Graphics/SpriteFrameKeys.h"
@@ -350,6 +351,7 @@ namespace Weltall
 		}
 		Shown.Vram = &Vram;
 		Shown.VramRevision = Vram.Revision();
+		ShowBattleFrameToWatcher(Shown);
 		Shown.bCleared = Battle.Clear[0] != 0 || bCoveredByWave;
 		Shown.ClearColor = bCoveredByWave ? std::array<uint8, 3>{} : std::array<uint8, 3>{Battle.Clear[1], Battle.Clear[2], Battle.Clear[3]};
 		bCoveredByWave = false;
