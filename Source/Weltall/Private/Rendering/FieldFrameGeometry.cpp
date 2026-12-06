@@ -242,11 +242,14 @@ void AddFieldCharacterQuads(const Weltall::FFieldFrame& Latest, const Weltall::F
 			if (bFrameDiag && View.FrameKey != 0 && !View.bOnFloor)
 			{
 				static TSet<uint64> Told;
-				if (!Told.Contains(View.FrameKey) && Told.Num() < 400)
+				const bool bMirrored = FSpriteFramePictures::IsMirrored(View.FrameQuad.Corners);
+				const uint64 Seen = View.FrameKey ^ (bMirrored ? FSpriteFramePictures::MirroredSide : 0);
+				if (!Told.Contains(Seen) && Told.Num() < 800)
 				{
-					Told.Add(View.FrameKey);
-					UE_LOG(LogWeltall, Display, TEXT("FrameDiag: f%016llx %dx%d picture %s quad %s refusal %d"), View.FrameKey, Width, Height,
-						FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose) != 0 ? TEXT("yes") : TEXT("no"), View.bFrameQuad ? TEXT("yes") : TEXT("no"), View.FrameRefusal);
+					Told.Add(Seen);
+					UE_LOG(LogWeltall, Display, TEXT("FrameDiag: f%016llx %dx%d picture %s quad %s refusal %d mirrored %s"), View.FrameKey, Width, Height,
+						FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose) != 0 ? TEXT("yes") : TEXT("no"), View.bFrameQuad ? TEXT("yes") : TEXT("no"), View.FrameRefusal,
+						bMirrored ? TEXT("yes") : TEXT("no"));
 					FString Cells;
 					for (std::size_t Part = 0; Part < FMath::Min<std::size_t>(View.DiagParts, View.DiagCells.size()); ++Part)
 					{
@@ -257,7 +260,8 @@ void AddFieldCharacterQuads(const Weltall::FFieldFrame& Latest, const Weltall::F
 				}
 			}
 			if (View.FrameKey == 0 || !View.bFrameQuad || View.bOnFloor || Width > FrameSlotTexels || Height > FrameSlotTexels) continue;
-			const uint64 Pictured = FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose);
+			const uint64 Pictured = FSpriteFramePictures::ForSide(FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose),
+				FSpriteFramePictures::IsMirrored(View.FrameQuad.Corners));
 			if (Slots >= FSpriteFramePictures::Slots || Pictured == 0) continue;
 			TSharedPtr<const FTextureModImage> Picture = FSpriteFramePictures::Find(Pictured);
 			if (!Picture) continue;

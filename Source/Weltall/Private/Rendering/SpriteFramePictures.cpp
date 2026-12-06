@@ -21,7 +21,7 @@ namespace
 	TMap<uint64, TSharedPtr<const FTextureModImage>> FramePicturesLoaded;
 	bool bFramePicturesHidden = false;
 
-	TSharedPtr<const FTextureModImage> ReadFramePicture(const FString& File)
+	TSharedPtr<const FTextureModImage> ReadFramePicture(const FString& File, bool bTurnOver)
 	{
 		IImageWrapperModule& Wrappers = FModuleManager::LoadModuleChecked<IImageWrapperModule>(TEXT("ImageWrapper"));
 		TArray<uint8> Compressed;
@@ -41,6 +41,19 @@ namespace
 			Picture->Rgba[At] = Picture->Rgba[At] >= 128 ? Weltall::TexelKindAlpha::Plain : Weltall::TexelKindAlpha::Transparent;
 		}
 		Picture->bKindsFromAlpha = true;
+		// A mirrored side's picture (m<key>.png), drawn as it is seen: read turned over, the mirrored quad turns it back.
+		if (bTurnOver)
+		{
+			const int32 Row = Picture->Width * 4;
+			for (int32 Y = 0; Y < Picture->Height; ++Y)
+			{
+				uint8* Line = Picture->Rgba.GetData() + static_cast<int64>(Y) * Row;
+				for (int32 Left = 0, Right = Picture->Width - 1; Left < Right; ++Left, --Right)
+				{
+					for (int32 Byte = 0; Byte < 4; ++Byte) Swap(Line[Left * 4 + Byte], Line[Right * 4 + Byte]);
+				}
+			}
+		}
 		return Picture;
 	}
 }
@@ -59,11 +72,15 @@ void FSpriteFramePictures::Configure(const FString& TexturesFolder, bool bEnable
 	TArray<FString> Loose;
 	IFileManager::Get().FindFilesRecursive(Loose, *TexturesFolder, TEXT("l*.png"), true, false);
 	Found.Append(Loose);
+	TArray<FString> Sides;
+	IFileManager::Get().FindFilesRecursive(Sides, *TexturesFolder, TEXT("m*.png"), true, false);
+	Found.Append(Sides);
 	for (const FString& File : Found)
 	{
 		const FString Name = FPaths::GetBaseFilename(File);
 		if (Name.Len() != 17) continue;
-		if (const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.RightChop(1)))) FramePictureFiles.Add(*Key, File);
+		const uint64 Side = Name[0] == TEXT('m') ? FSpriteFramePictures::MirroredSide : 0;
+		if (const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.RightChop(1)))) FramePictureFiles.Add(*Key ^ Side, File);
 	}
 	if (!FramePictureFiles.IsEmpty()) UE_LOG(LogWeltall, Display, TEXT("Whole-frame sprite pictures: %d"), FramePictureFiles.Num());
 }
@@ -92,7 +109,7 @@ TSharedPtr<const FTextureModImage> FSpriteFramePictures::Find(uint64 Key)
 	if (const TSharedPtr<const FTextureModImage>* Picture = FramePicturesLoaded.Find(Key)) return *Picture;
 	const FString* File = FramePictureFiles.Find(Key);
 	if (File == nullptr) return nullptr;
-	TSharedPtr<const FTextureModImage> Picture = ReadFramePicture(*File);
+	TSharedPtr<const FTextureModImage> Picture = ReadFramePicture(*File, FPaths::GetBaseFilename(*File)[0] == TEXT('m'));
 	FramePicturesLoaded.Add(Key, Picture);
 	return Picture;
 }

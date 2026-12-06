@@ -510,17 +510,23 @@ namespace
 			if (bFrameDiag && Shown.FrameKey != 0)
 			{
 				static TSet<uint64> Told;
-				if (!Told.Contains(Shown.FrameKey) && Told.Num() < 600)
+				const bool bMirrored = FSpriteFramePictures::IsMirrored(Shown.FrameQuad.Corners);
+				const uint64 Seen = Shown.FrameKey ^ (bMirrored ? FSpriteFramePictures::MirroredSide : 0);
+				if (!Told.Contains(Seen) && Told.Num() < 1200)
 				{
-					Told.Add(Shown.FrameKey);
-					UE_LOG(LogWeltall, Display, TEXT("FrameDiag battle: f%016llx %dx%d picture %s quad %s"), Shown.FrameKey, Width, Height,
-						FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose) != 0 ? TEXT("yes") : TEXT("no"), Shown.bFrameQuad ? TEXT("yes") : TEXT("no"));
+					Told.Add(Seen);
+					const uint64 Picture = FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose);
+					UE_LOG(LogWeltall, Display, TEXT("FrameDiag battle: f%016llx %dx%d picture %s quad %s mirrored %s side %s"), Shown.FrameKey, Width, Height,
+						Picture != 0 ? TEXT("yes") : TEXT("no"), Shown.bFrameQuad ? TEXT("yes") : TEXT("no"), bMirrored ? TEXT("yes") : TEXT("no"),
+						FSpriteFramePictures::ForSide(Picture, bMirrored) != Picture ? TEXT("yes") : TEXT("no"));
 				}
 			}
 			if (FTextureModLibrary::IsReplacing() && Shown.bFrameQuad && Width <= FSpriteFramePictures::SlotTexels && Height <= FSpriteFramePictures::SlotTexels
 				&& UsedSlots < FSpriteFramePictures::Slots && FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose) != 0)
 			{
-				if (TSharedPtr<const FTextureModImage> Picture = FSpriteFramePictures::Find(FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose)))
+				const uint64 Pictured = FSpriteFramePictures::ForSide(FSpriteFramePictures::PictureFor(Shown.FrameKey, Shown.FrameShape, Shown.FrameLoose),
+					FSpriteFramePictures::IsMirrored(Shown.FrameQuad.Corners));
+				if (TSharedPtr<const FTextureModImage> Picture = FSpriteFramePictures::Find(Pictured))
 				{
 					Slot = UsedSlots++;
 					Draw.FramePictures.Add({FSpriteFramePictures::Slot(Slot, Width, Height), Picture});
