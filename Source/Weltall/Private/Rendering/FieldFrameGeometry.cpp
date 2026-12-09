@@ -231,6 +231,14 @@ void AddFieldCharacterQuads(const Weltall::FFieldFrame& Latest, const Weltall::F
 	FrameDrawn.Init(false, static_cast<int32>(Latest.Characters.size()));
 	int32 Slots = 0;
 	static const bool bFrameDiag = !FPlatformMisc::GetEnvironmentVariable(TEXT("WELTALL_FRAME_DIAG")).IsEmpty();
+	// Each character's frame before the one it shows, for the pictures of a frame shown right after another one.
+	struct FShownFrames
+	{
+		uint64 Current = 0;
+		uint64 Before = 0;
+	};
+	static TMap<uint32, FShownFrames> ShownFrames;
+	if (ShownFrames.Num() > 4096) ShownFrames.Empty();
 	if (FTextureModLibrary::IsReplacing())
 	{
 		for (int32 Character = 0; Character < static_cast<int32>(Latest.Characters.size()); ++Character)
@@ -260,8 +268,16 @@ void AddFieldCharacterQuads(const Weltall::FFieldFrame& Latest, const Weltall::F
 				}
 			}
 			if (View.FrameKey == 0 || !View.bFrameQuad || View.bOnFloor || Width > FrameSlotTexels || Height > FrameSlotTexels) continue;
-			const uint64 Pictured = FSpriteFramePictures::ForSide(FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose),
-				FSpriteFramePictures::IsMirrored(View.FrameQuad.Corners));
+			FShownFrames& Shown = ShownFrames.FindOrAdd(View.BlendKey);
+			if (Shown.Current != View.FrameKey)
+			{
+				Shown.Before = Shown.Current;
+				Shown.Current = View.FrameKey;
+			}
+			const uint64 Pictured = FSpriteFramePictures::AfterFrame(
+				FSpriteFramePictures::ForSide(FSpriteFramePictures::PictureFor(View.FrameKey, View.FrameShape, View.FrameLoose),
+					FSpriteFramePictures::IsMirrored(View.FrameQuad.Corners)),
+				View.FrameKey, Shown.Before);
 			if (Slots >= FSpriteFramePictures::Slots || Pictured == 0) continue;
 			TSharedPtr<const FTextureModImage> Picture = FSpriteFramePictures::Find(Pictured);
 			if (!Picture) continue;

@@ -43,6 +43,17 @@ public:
 	{
 		return bMirrored && Picture != 0 && Has(Picture ^ MirroredSide) ? Picture ^ MirroredSide : Picture;
 	}
+	/**
+	 * The picture for a frame shown right after another one (r<key>-<before>.png) when there is one, else Picture
+	 * itself. An animation the game plays forward then backward shows the same frames on its way back: such a picture
+	 * lets the way back be drawn as the other half of a full cycle.
+	 */
+	static uint64 AfterFrame(uint64 Picture, uint64 Key, uint64 Before)
+	{
+		return Picture != 0 && Before != 0 && Has(Following(Key, Before)) ? Following(Key, Before) : Picture;
+	}
+	static uint64 Following(uint64 Key, uint64 Before) { return Key ^ (Before * 0x9E3779B97F4A7C15ULL) ^ 0x72657475726E0000ULL; }
+
 	/** Whether a quad (FrameQuad) runs right to left: the sprite drawn mirrored. */
 	static bool IsMirrored(const std::array<std::array<int16, 3>, 4>& Corners) { return Corners[1][0] < Corners[0][0]; }
 	static constexpr uint64 MirroredSide = 0x6D69727265640000ULL;

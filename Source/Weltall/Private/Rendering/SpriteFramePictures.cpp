@@ -75,6 +75,16 @@ void FSpriteFramePictures::Configure(const FString& TexturesFolder, bool bEnable
 	TArray<FString> Sides;
 	IFileManager::Get().FindFilesRecursive(Sides, *TexturesFolder, TEXT("m*.png"), true, false);
 	Found.Append(Sides);
+	TArray<FString> Afters;
+	IFileManager::Get().FindFilesRecursive(Afters, *TexturesFolder, TEXT("r*.png"), true, false);
+	for (const FString& File : Afters)
+	{
+		const FString Name = FPaths::GetBaseFilename(File);
+		if (Name.Len() != 34 || Name[17] != TEXT('-')) continue;
+		const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.Mid(1, 16)));
+		const auto Before = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.Mid(18, 16)));
+		if (Key && Before) FramePictureFiles.Add(FSpriteFramePictures::Following(*Key, *Before), File);
+	}
 	for (const FString& File : Found)
 	{
 		const FString Name = FPaths::GetBaseFilename(File);
