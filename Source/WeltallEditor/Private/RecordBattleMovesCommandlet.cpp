@@ -16,6 +16,7 @@
 #include "OffscreenRender.h"
 #include "RenderStaging.h"
 #include "RenderingThread.h"
+#include "Rendering/TextureModLibrary.h"
 #include "GlobalShader.h"
 #include "ShaderCompiler.h"
 #include "Tests/GameLoopTestGame.h"
@@ -59,10 +60,9 @@ namespace
 		return Party.Depth > 0 && Party.Actor == Slot && Party.MenuState >= 1 && Party.MenuState <= 10 && Party.ButtonCount == 0;
 	}
 
-	/** The screen's frame as it stands, 640 by 448, written as a PNG. */
-	void SaveShot(FGameLoopScreen& Screen, const FString& Path)
+	/** The screen's frame as it stands, at Size (640 by 448 by default), written as a PNG. */
+	void SaveShot(FGameLoopScreen& Screen, const FString& Path, const FIntPoint Size = FIntPoint(640, 448))
 	{
-		const FIntPoint Size(640, 448);
 		TArray<FColor> Pixels = RenderScreenFrameOffscreen(*Screen.CaptureFrame(), Size);
 		FlushRenderingCommands();
 		if (Pixels.Num() != Size.X * Size.Y)
@@ -106,6 +106,19 @@ namespace
 		double StepAt = 0.0;
 		int32 Pressed = 0;
 		const bool bShots = FParse::Param(*Params, TEXT("Shots"));
+		// -ShotSize=WxH, -ShotEvery=N (display frames between shots, 3 by default) and -ShotsWhole (the whole battle, the
+		// enemies' turns too, not only the move): footage of a move, taken the same way twice for a comparison.
+		FIntPoint ShotSize(640, 448);
+		FString SizeText, WidthText, HeightText;
+		if (FParse::Value(*Params, TEXT("ShotSize="), SizeText) && SizeText.Split(TEXT("x"), &WidthText, &HeightText))
+		{
+			ShotSize = FIntPoint(FCString::Atoi(*WidthText), FCString::Atoi(*HeightText));
+		}
+		int32 ShotEvery = 3;
+		FParse::Value(*Params, TEXT("ShotEvery="), ShotEvery);
+		ShotEvery = FMath::Max(1, ShotEvery);
+		const bool bShotsWhole = FParse::Param(*Params, TEXT("ShotsWhole"));
+		int64 ShotNumber = 0;
 		FString Attacks;
 		FString Played;
 		uint8 LastAttack = 0;
@@ -218,9 +231,10 @@ namespace
 			Game.Frame(Held);
 			// -Shots: the screen as the game draws it, every third display frame while the move records, named by the
 			// recording's frame number (what the recording is checked against).
-			if (bShots && (Step == EStep::Pressing || Step == EStep::Playing) && Frame % 3 == 0)
+			if (bShots && (bShotsWhole || Step == EStep::Pressing || Step == EStep::Playing) && Frame % ShotEvery == 0)
 			{
-				SaveShot(*Game.Screen, FPaths::Combine(Out, Move + TEXT("-shots"), FString::Printf(TEXT("%05lld.png"), BattleShowRecordedFrames())));
+				const int64 Number = bShotsWhole ? ShotNumber++ : BattleShowRecordedFrames();
+				SaveShot(*Game.Screen, FPaths::Combine(Out, Move + TEXT("-shots"), FString::Printf(TEXT("%05lld.png"), Number)), ShotSize);
 			}
 			Elapsed += FGameLoopTestGame::FrameSeconds;
 		}
@@ -258,6 +272,12 @@ int32 URecordBattleMovesCommandlet::Main(const FString& Params)
 	{
 		UE_LOG(LogRecordBattleMoves, Error, TEXT("Disc 1 is not in the Games folder"));
 		return 1;
+	}
+	// -Textures=Folder: replacement textures from a folder laid out as the game's Assets/textures (whole-frame pictures).
+	FString TexturesFolder;
+	if (FParse::Value(*Params, TEXT("Textures="), TexturesFolder))
+	{
+		FTextureModLibrary::Configure(FPaths::ConvertRelativePathToFull(TexturesFolder), true, false);
 	}
 	if (FParse::Param(*Params, TEXT("Shots")))
 	{
