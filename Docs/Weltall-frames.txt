@@ -1,0 +1,9 @@
+version=1
+
+This Weltall draws whole-frame sprite pictures: a sprite frame replaced by one picture of the whole frame,
+Assets/textures/A-frames-<sprite>/f<key>.png, instead of its parts one by one (see the frame-after-frame branch of
+github.com/switchtengoku-ux/Weltall). Tools that make such pictures read the version above: it only goes up when the
+pictures' layout or what Weltall draws from them changes.
+
+version 1: field and battle sprites (party, attacks, enemies), mirrored frames with their own pictures, a frame
+drawn from the picture of the frame it follows when it has none.
