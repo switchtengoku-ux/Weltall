@@ -1,4 +1,4 @@
-version=1
+version=2
 
 This Weltall draws whole-frame sprite pictures: a sprite frame replaced by one picture of the whole frame,
 Assets/textures/A-frames-<sprite>/f<key>.png, instead of its parts one by one (see the frame-after-frame branch of
@@ -7,3 +7,5 @@ pictures' layout or what Weltall draws from them changes.
 
 version 1: field and battle sprites (party, attacks, enemies), mirrored frames with their own pictures, a frame
 drawn from the picture of the frame it follows when it has none.
+
+version 2: the room around a frame's box is no longer 16 texels for every frame but as much as the frame's 128-texel slot leaves, up to 24 (WholeFrameMarginFor in Graphics/SpriteFrameKeys.h): (128 - the box's longer side) / 2, between 0 and 24. A picture made for version 1 (16 texels) is drawn stretched by this Weltall.

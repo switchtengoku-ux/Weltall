@@ -38,10 +38,25 @@ namespace Weltall
 	};
 
 	/**
-	 * Texels of room around a frame's box in a picture of the whole frame, for what a redrawing lets reach past it (a
-	 * shoe's tip, a lock, a figure redrawn a little larger than the sprite).
+	 * The texels a picture of the whole frame is bound in, each way (FSpriteFramePictures::SlotTexels, which checks it):
+	 * the frame's box and its margin must fit.
 	 */
-	inline constexpr int32 WholeFrameMargin = 16;
+	inline constexpr int32 WholeFrameSlotTexels = 128;
+	inline constexpr int32 WholeFrameMarginMax = 24;
+
+	/**
+	 * Texels of room around a frame's box in a picture of the whole frame, for what a redrawing lets reach past it (a
+	 * shoe's tip in a long stride, a lock, a figure redrawn a little larger than the sprite): as much as the frame's
+	 * slot leaves, up to WholeFrameMarginMax. A small frame gets the whole margin; a large one (a giant's battle frame)
+	 * keeps less rather than not fitting, and a frame larger than the slot gets none (it is not drawn whole). The
+	 * pictures are made with the same rule (version 2 of Docs/Weltall-frames.txt).
+	 */
+	inline constexpr int32 WholeFrameMarginFor(int32 Width, int32 Height)
+	{
+		const int32 Side = Width > Height ? Width : Height;
+		const int32 Room = (WholeFrameSlotTexels - Side) / 2;
+		return Room < 0 ? 0 : (Room > WholeFrameMarginMax ? WholeFrameMarginMax : Room);
+	}
 
 	WELTALLCORE_API FSpriteFrameKey SpriteFrameKey(const FVram& Vram, std::span<const FSpritePart> Parts);
 

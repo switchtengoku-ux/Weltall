@@ -182,7 +182,10 @@ namespace
 		{
 			return false;
 		}
-		const float Margin = Weltall::WholeFrameMargin * Unit;
+		// the margin the frame's picture has (WholeFrameMarginFor), from the box's size in texels
+		const int32 BoxWide = Unit > 0.0f ? FMath::RoundToInt((Right - Left) / Unit) : 0;
+		const int32 BoxHigh = Unit > 0.0f ? FMath::RoundToInt((Bottom - Top) / Unit) : 0;
+		const float Margin = Weltall::WholeFrameMarginFor(BoxWide, BoxHigh) * Unit;
 		Left -= Margin;
 		Right += Margin;
 		Top -= Margin;

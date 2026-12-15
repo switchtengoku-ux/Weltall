@@ -1,6 +1,7 @@
 #include "SpriteFramePictures.h"
 
 #include "Foundation/AssetKey.h"
+#include "Graphics/SpriteFrameKeys.h"
 #include "Graphics/TextureRegion.h"
 #include "HAL/FileManager.h"
 #include "IImageWrapper.h"
@@ -123,6 +124,9 @@ TSharedPtr<const FTextureModImage> FSpriteFramePictures::Find(uint64 Key)
 	FramePicturesLoaded.Add(Key, Picture);
 	return Picture;
 }
+
+static_assert(Weltall::WholeFrameSlotTexels == FSpriteFramePictures::SlotTexels,
+	"the whole-frame margin rule (WholeFrameMarginFor) is reckoned on the slot's size");
 
 Weltall::FTextureRegion FSpriteFramePictures::Slot(int32 Index, int32 Width, int32 Height)
 {

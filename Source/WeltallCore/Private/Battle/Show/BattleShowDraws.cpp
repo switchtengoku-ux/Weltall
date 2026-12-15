@@ -290,7 +290,8 @@ namespace Weltall
 			Drawer.FrameLoose = Frame.Loose;
 			// Named again once the frame's sprite uploads are in VRAM: a cell uploaded this frame is not there yet.
 			Drawer.FrameParts.assign(Sprite.Parts.data(), Sprite.Parts.data() + Sprite.PartCount());
-			Drawer.bFrameQuad = SpriteFrameQuad(Sprite, Matrix, OtIndex, Frame, WholeFrameMargin, Drawer.FrameQuad);
+			Drawer.bFrameQuad = SpriteFrameQuad(Sprite, Matrix, OtIndex, Frame, WholeFrameMarginFor(Frame.Width, Frame.Height),
+				Drawer.FrameQuad);
 		}
 		if ((Sprite.DrawFlags & ShadowFlag) != 0)
 		{
