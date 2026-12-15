@@ -233,6 +233,17 @@ int32 FTextureModLibrary::ReloadFramePictures()
 	return FSpriteFramePictures::Count();
 }
 
+FString FTextureModLibrary::NextSpritePack()
+{
+	TArray<FString> Order = FSpriteFramePictures::PackNames(TextureFolder);
+	Order.Insert(FString(), 0);
+	const int32 At = Order.Find(FSpriteFramePictures::Pack());
+	const FString Next = Order[(At == INDEX_NONE ? 0 : At + 1) % Order.Num()];
+	FSpriteFramePictures::SetPack(TextureFolder, Next);
+	ReloadFramePictures();
+	return Next;
+}
+
 uint64 FTextureModLibrary::Generation() { return ConfigGeneration; }
 bool FTextureModLibrary::IsActive() { return bReplacements || bCaptures; }
 bool FTextureModLibrary::IsReplacing() { return bReplacements; }

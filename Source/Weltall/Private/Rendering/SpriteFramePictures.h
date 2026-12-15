@@ -20,6 +20,15 @@ public:
 	static void Configure(const FString& TexturesFolder, bool bEnabled);
 	/** While hidden, no frame has a picture: the game's own sprites show (USpriteCompareSubsystem's F8). */
 	static void SetHidden(bool bHidden);
+	/**
+	 * Sprite packs: the pictures under the textures folder's Packs/<name>/ are a pack, drawn over the others (the base)
+	 * while it is chosen; a frame the pack has no picture for keeps the base's. Packs/current.txt holds the pack chosen
+	 * last. Pack() is "" for the base alone; PackNames lists the packs found, sorted.
+	 */
+	static const TCHAR* PacksFolder;
+	static FString Pack();
+	static void SetPack(const FString& TexturesFolder, const FString& Name);
+	static TArray<FString> PackNames(const FString& TexturesFolder);
 	static bool Has(uint64 Key);
 	/** How many pictures were found (their names, f, s and l, counted each). */
 	static int32 Count();

@@ -9,3 +9,5 @@ version 1: field and battle sprites (party, attacks, enemies), mirrored frames w
 drawn from the picture of the frame it follows when it has none.
 
 version 2: the room around a frame's box is no longer 16 texels for every frame but as much as the frame's 128-texel slot leaves, up to 24 (WholeFrameMarginFor in Graphics/SpriteFrameKeys.h): (128 - the box's longer side) / 2, between 0 and 24. A picture made for version 1 (16 texels) is drawn stretched by this Weltall.
+
+Sprite packs (no version change: the pictures are the same): Assets/textures/Packs/<pack>/A-frames-<sprite>/ holds a pack, drawn over the pictures outside Packs (the base) while it is chosen; F9 goes to the next pack, the base alone after the last, and Packs/current.txt keeps the choice for the next game.

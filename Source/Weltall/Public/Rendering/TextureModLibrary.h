@@ -58,6 +58,11 @@ public:
 	static bool IsComparing();
 	/** Finds the whole-frame pictures again (pictures installed while the game runs); returns how many there are. */
 	static int32 ReloadFramePictures();
+	/**
+	 * The next sprite pack (the textures folder's Packs/<name>/, drawn over the base), after the last one the base
+	 * alone again; returns its name, "" for the base. The pictures are found again at once.
+	 */
+	static FString NextSpritePack();
 	static uint64 Generation();
 	/** Replacing or capturing. */
 	static bool IsActive();

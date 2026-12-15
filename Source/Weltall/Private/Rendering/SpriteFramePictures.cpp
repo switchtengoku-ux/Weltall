@@ -21,6 +21,51 @@ namespace
 	TMap<uint64, FString> FramePictureFiles;
 	TMap<uint64, TSharedPtr<const FTextureModImage>> FramePicturesLoaded;
 	bool bFramePicturesHidden = false;
+	FString FramePack;
+	bool bFramePackRead = false;
+
+	/** The whole-frame pictures under Folder, added to FramePictureFiles over the ones already there; the packs' folder
+	 * left out when looking through the base. */
+	void ScanFramePictures(const FString& Folder, const FString& SkippedFolder)
+	{
+		const auto Kept = [&SkippedFolder](TArray<FString>& Files)
+		{
+			if (!SkippedFolder.IsEmpty())
+			{
+				Files.RemoveAll([&SkippedFolder](const FString& File) { return FPaths::IsUnderDirectory(File, SkippedFolder); });
+			}
+		};
+		TArray<FString> Found;
+		IFileManager::Get().FindFilesRecursive(Found, *Folder, TEXT("f*.png"), true, false);
+		TArray<FString> Shapes;
+		IFileManager::Get().FindFilesRecursive(Shapes, *Folder, TEXT("s*.png"), true, false);
+		Found.Append(Shapes);
+		TArray<FString> Loose;
+		IFileManager::Get().FindFilesRecursive(Loose, *Folder, TEXT("l*.png"), true, false);
+		Found.Append(Loose);
+		TArray<FString> Sides;
+		IFileManager::Get().FindFilesRecursive(Sides, *Folder, TEXT("m*.png"), true, false);
+		Found.Append(Sides);
+		Kept(Found);
+		TArray<FString> Afters;
+		IFileManager::Get().FindFilesRecursive(Afters, *Folder, TEXT("r*.png"), true, false);
+		Kept(Afters);
+		for (const FString& File : Afters)
+		{
+			const FString Name = FPaths::GetBaseFilename(File);
+			if (Name.Len() != 34 || Name[17] != TEXT('-')) continue;
+			const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.Mid(1, 16)));
+			const auto Before = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.Mid(18, 16)));
+			if (Key && Before) FramePictureFiles.Add(FSpriteFramePictures::Following(*Key, *Before), File);
+		}
+		for (const FString& File : Found)
+		{
+			const FString Name = FPaths::GetBaseFilename(File);
+			if (Name.Len() != 17) continue;
+			const uint64 Side = Name[0] == TEXT('m') ? FSpriteFramePictures::MirroredSide : 0;
+			if (const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.RightChop(1)))) FramePictureFiles.Add(*Key ^ Side, File);
+		}
+	}
 
 	TSharedPtr<const FTextureModImage> ReadFramePicture(const FString& File, bool bTurnOver)
 	{
@@ -65,35 +110,52 @@ void FSpriteFramePictures::Configure(const FString& TexturesFolder, bool bEnable
 	FramePictureFiles.Empty();
 	FramePicturesLoaded.Empty();
 	if (!bEnabled || TexturesFolder.IsEmpty()) return;
-	TArray<FString> Found;
-	IFileManager::Get().FindFilesRecursive(Found, *TexturesFolder, TEXT("f*.png"), true, false);
-	TArray<FString> Shapes;
-	IFileManager::Get().FindFilesRecursive(Shapes, *TexturesFolder, TEXT("s*.png"), true, false);
-	Found.Append(Shapes);
-	TArray<FString> Loose;
-	IFileManager::Get().FindFilesRecursive(Loose, *TexturesFolder, TEXT("l*.png"), true, false);
-	Found.Append(Loose);
-	TArray<FString> Sides;
-	IFileManager::Get().FindFilesRecursive(Sides, *TexturesFolder, TEXT("m*.png"), true, false);
-	Found.Append(Sides);
-	TArray<FString> Afters;
-	IFileManager::Get().FindFilesRecursive(Afters, *TexturesFolder, TEXT("r*.png"), true, false);
-	for (const FString& File : Afters)
+	const FString Packs = TexturesFolder / PacksFolder;
+	if (!bFramePackRead)
 	{
-		const FString Name = FPaths::GetBaseFilename(File);
-		if (Name.Len() != 34 || Name[17] != TEXT('-')) continue;
-		const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.Mid(1, 16)));
-		const auto Before = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.Mid(18, 16)));
-		if (Key && Before) FramePictureFiles.Add(FSpriteFramePictures::Following(*Key, *Before), File);
+		// The pack chosen last (F9), if it is still there.
+		bFramePackRead = true;
+		FString Chosen;
+		if (FFileHelper::LoadFileToString(Chosen, *(Packs / TEXT("current.txt"))))
+		{
+			Chosen.TrimStartAndEndInline();
+			if (!Chosen.IsEmpty() && IFileManager::Get().DirectoryExists(*(Packs / Chosen))) FramePack = Chosen;
+		}
 	}
-	for (const FString& File : Found)
+	ScanFramePictures(TexturesFolder, Packs);
+	if (!FramePack.IsEmpty()) ScanFramePictures(Packs / FramePack, FString());
+	if (!FramePictureFiles.IsEmpty())
 	{
-		const FString Name = FPaths::GetBaseFilename(File);
-		if (Name.Len() != 17) continue;
-		const uint64 Side = Name[0] == TEXT('m') ? FSpriteFramePictures::MirroredSide : 0;
-		if (const auto Key = Weltall::AssetKeyOfName(TCHAR_TO_UTF8(*Name.RightChop(1)))) FramePictureFiles.Add(*Key ^ Side, File);
+		UE_LOG(LogWeltall, Display, TEXT("Whole-frame sprite pictures: %d (sprite pack: %s)"), FramePictureFiles.Num(),
+			FramePack.IsEmpty() ? TEXT("base") : *FramePack);
 	}
-	if (!FramePictureFiles.IsEmpty()) UE_LOG(LogWeltall, Display, TEXT("Whole-frame sprite pictures: %d"), FramePictureFiles.Num());
+}
+
+const TCHAR* FSpriteFramePictures::PacksFolder = TEXT("Packs");
+
+FString FSpriteFramePictures::Pack()
+{
+	FScopeLock Guard(&FramePicturesLock);
+	return FramePack;
+}
+
+void FSpriteFramePictures::SetPack(const FString& TexturesFolder, const FString& Name)
+{
+	{
+		FScopeLock Guard(&FramePicturesLock);
+		FramePack = Name;
+		bFramePackRead = true;
+	}
+	// Remembered for the next game; the base alone empties the file.
+	FFileHelper::SaveStringToFile(Name, *(TexturesFolder / PacksFolder / TEXT("current.txt")));
+}
+
+TArray<FString> FSpriteFramePictures::PackNames(const FString& TexturesFolder)
+{
+	TArray<FString> Names;
+	IFileManager::Get().FindFiles(Names, *(TexturesFolder / PacksFolder / TEXT("*")), false, true);
+	Names.Sort();
+	return Names;
 }
 
 void FSpriteFramePictures::SetHidden(bool bHide)
