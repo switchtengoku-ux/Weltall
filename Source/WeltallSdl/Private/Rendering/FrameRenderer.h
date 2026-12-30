@@ -64,6 +64,8 @@ namespace Weltall::Sdl
 
 		/** A layer of the frame made ready, in its copy pass. */
 		void Ready(FReadying& Frame, const FDisplayListPart& Part);
+		/** Part drawn with its list's whole screen covering ScreenRect of the target. */
+		void ReadyList(FReadying& Frame, const FDisplayListPart& Part, const FDisplayRect& ScreenRect);
 		void Ready(FReadying& Frame, const std::shared_ptr<const FDisplayMovie>& Movie);
 		void Ready(FReadying& Frame, const FDisplayScene& Scene);
 		void Ready(FReadying& Frame, const FDisplayPicture& Picture);

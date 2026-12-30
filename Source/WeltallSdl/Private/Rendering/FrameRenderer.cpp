@@ -235,8 +235,13 @@ namespace Weltall::Sdl
 
 	void FFrameRenderer::Ready(FReadying& Frame, const FDisplayListPart& Part)
 	{
+		ReadyList(Frame, Part, DisplayListRect(*Part.List, Frame.Place.Area, Frame.Screen));
+	}
+
+	void FFrameRenderer::ReadyList(FReadying& Frame, const FDisplayListPart& Part, const FDisplayRect& ScreenRect)
+	{
 		const FDisplayList& List = *Part.List;
-		const FDrawListTarget Target{Frame.Place.Width, Frame.Place.Height, DisplayListRect(List, Frame.Place.Area, Frame.Screen), List.Screen};
+		const FDrawListTarget Target{Frame.Place.Width, Frame.Place.Height, ScreenRect, List.Screen};
 		FDrawListFrame Drawn = DisplayListFrame(Part, Frame.Place.Area, Frame.Place.bTouchOverlay);
 		const std::size_t End = Drawn.End;
 		for (FDisplayListStretch Stretch = NextDisplayListStretch(List, Drawn.First, End); Stretch.First < Stretch.End;
@@ -424,16 +429,41 @@ namespace Weltall::Sdl
 			return;
 		}
 		const FDisplayRect Area = Frame.Place.Area.Rect;
-		auto Quads = std::make_shared<std::vector<FDisplayHdQuad>>();
-		Panel.Scene->Lay(static_cast<float>(Area.Width), static_cast<float>(Area.Height), *Quads);
+		FDisplayHdLaid Laid;
+		Panel.Scene->Lay(static_cast<float>(Area.Width), static_cast<float>(Area.Height), Laid);
 		FHdAtlasTexture* Atlas = static_cast<FHdAtlasTexture*>(Panel.Atlas.get());
 		if (Atlas != nullptr)
 		{
 			Atlas->Upload(Device, Frame.Copy);
 		}
-		Frame.Layers.push_back({nullptr, [this, Quads, Atlas, Area](const SdlKit::FRenderPass& Pass)
+		const std::size_t Under = std::min(Laid.UnderPictures, Laid.Quads.size());
+		const auto AddQuads = [this, &Frame, Atlas, Area](std::vector<FDisplayHdQuad> Quads)
 		{
-			HdPanels->Draw(Pass, *Quads, static_cast<float>(Area.X), static_cast<float>(Area.Y), Atlas);
-		}});
+			if (Quads.empty())
+			{
+				return;
+			}
+			Frame.Layers.push_back({nullptr, [this, Quads = std::move(Quads), Atlas, Area](const SdlKit::FRenderPass& Pass)
+			{
+				HdPanels->Draw(Pass, Quads, static_cast<float>(Area.X), static_cast<float>(Area.Y), Atlas);
+			}});
+		};
+		AddQuads(std::vector<FDisplayHdQuad>(Laid.Quads.begin(), Laid.Quads.begin() + static_cast<std::ptrdiff_t>(Under)));
+		for (std::size_t Index = 0; Index < Panel.Pictures.size() && Index < Laid.Places.size(); ++Index)
+		{
+			const FDisplayHdPicture& Picture = Panel.Pictures[Index];
+			if (!Laid.Places[Index] || !Picture.List)
+			{
+				continue;
+			}
+			const std::optional<FDisplayHdRect> Screen = HdPictureScreenRect(*Laid.Places[Index], Picture.Bounds,
+				static_cast<float>(Picture.List->Screen.Width), static_cast<float>(Picture.List->Screen.Height));
+			if (Screen)
+			{
+				ReadyList(Frame, FDisplayListPart(Picture.List), {Area.X + static_cast<int32>(std::lround(Screen->X)), Area.Y + static_cast<int32>(std::lround(Screen->Y)),
+					static_cast<int32>(std::lround(Screen->Width)), static_cast<int32>(std::lround(Screen->Height))});
+			}
+		}
+		AddQuads(std::vector<FDisplayHdQuad>(Laid.Quads.begin() + static_cast<std::ptrdiff_t>(Under), Laid.Quads.end()));
 	}
 }

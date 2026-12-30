@@ -47,8 +47,10 @@ namespace Weltall
 		OpenNormalMenuWindows();
 		PlaySound(Effect::NormalMenuOpens);
 		RenderPartyNames();
+		bOpening = true;
 		co_await RevealCommands(NormalArc);
 		co_await SlideParty(true, false);
+		bOpening = false;
 		ShowPlayTime();
 	}
 
@@ -59,7 +61,10 @@ namespace Weltall
 		bool bGoesOn = true;
 		do
 		{
+			// Waiting here, the frame shows the first screen as it stands (FillRootView).
+			bAtRoot = true;
 			co_await Frame();
+			bAtRoot = false;
 			switch (Code)
 			{
 			case EMenuCode::Up:

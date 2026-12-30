@@ -3,6 +3,7 @@
 #include "Foundation/Types.h"
 #include "Graphics/Gte.h"
 #include "Input/ButtonGlyphs.h"
+#include "Menu/MenuRootView.h"
 #include "Presentation/DrawList.h"
 
 #include <array>
@@ -220,6 +221,8 @@ namespace Weltall
 		 * places among them): the display draws the player's bindings in their place (FMenuButtonIcons::ApplyToText).
 		 */
 		std::vector<FTextButtonCell> TextButtons;
+		/** The Normal Menu's first screen as it shows it, for a display that draws it in its own way. */
+		FMenuRootView Root;
 		/** The frame's number since the menu began, from 1. */
 		uint32 Number = 0;
 	};

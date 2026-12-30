@@ -105,6 +105,8 @@ namespace Weltall::MenuTexts
 			{"Reduced dims the bright flashes of attacks and Ethers. Off removes them.",
 				"\"Слабее\" приглушает яркие вспышки атак и Эфира. \"Выкл.\" убирает их."},
 			{"Reduced", "Слабее"},
+			{"HD menus", "HD-меню"},
+			{"Redraws the menu's first screen sharp at your resolution.", "Перерисовывает первый экран меню чётко в вашем разрешении."},
 			{"Pause in background", "Пауза в фоне"},
 			{"Pauses the game while you're in another window.", "Ставит игру на паузу, пока вы в другом окне."},
 			{"Weight units", "Единицы веса"},

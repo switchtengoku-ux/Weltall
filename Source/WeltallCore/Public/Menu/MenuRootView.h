@@ -1,0 +1,56 @@
+#pragma once
+
+#include "Foundation/Types.h"
+
+#include <array>
+#include <string>
+
+namespace Weltall
+{
+	/**
+	 * What the Normal Menu's first screen shows while it waits on its commands, read after the frame's
+	 * update for a display that draws the screen in its own way (FMenuHdScene): nothing here changes what
+	 * the menu does. Shown too while the menu opens onto it (bOpening) and closes from it (bClosing), not while it arranges the
+	 * party or runs a command.
+	 */
+	struct FMenuRootView
+	{
+		static constexpr uint8 NoMember = 0xFF;
+		/** Exit, File, Gear, Abilities, Items, Equip, Status and the port's Options, from the bottom. */
+		static constexpr int32 CommandCount = 8;
+
+		struct FMember
+		{
+			uint8 Character = NoMember;
+			/** As the menu shows it ("Id" when Fei is drawn so). */
+			std::string Name;
+			uint8 Level = 0;
+			uint16 Hp = 0;
+			uint16 MaxHp = 0;
+			uint16 Ep = 0;
+			uint16 MaxEp = 0;
+			uint32 ExpToNext = 0;
+		};
+
+		/** The blend keys of the menu's backdrop and of a member's portrait pieces, which a display that draws the screen tells apart (MenuBlendKey). */
+		static constexpr uint32 BackdropKey = 1;
+		static constexpr uint32 PortraitKeyCount = 0x10;
+		static constexpr uint32 FirstPortraitKey(uint8 Character) { return 0x1000 + static_cast<uint32>(Character) * 0x100; }
+
+		bool bShown = false;
+		/** The menu opens onto the screen: its commands and panels still coming in, as the game draws them. */
+		bool bOpening = false;
+		/** The menu closes from the screen: its panels going out, as the game draws them, until it ends. */
+		bool bClosing = false;
+		/** The command under the cursor, 0 (Exit) to 7 (Options). */
+		int32 Command = 0;
+		/** Gear can be chosen: a member has a gear. */
+		bool bGearCommand = true;
+		/** The disc is the French translation: the labels follow it. */
+		bool bFrench = false;
+		std::array<FMember, 3> Members{};
+		uint32 Gold = 0;
+		/** In vertical blanks, 60 a second. */
+		uint32 PlayTime = 0;
+	};
+}

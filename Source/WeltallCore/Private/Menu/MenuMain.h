@@ -43,6 +43,8 @@ namespace Weltall
 	private:
 		// The frame (MenuMainFrame.cpp).
 		void DrawFrame() override;
+		/** Drawn.Root: the first screen as it shows it, while MainMenu waits on its commands (MenuMainRootView.cpp). */
+		void FillRootView();
 		void DrawScene();
 		void DrawTitle();
 		void DrawBackground();
@@ -508,6 +510,12 @@ namespace Weltall
 		std::array<bool, 16> Available{};
 		int32 Members = 0;
 		int32 MembersWithGears = 0;
+		/** MainMenu waits on its commands for the frame drawn (FillRootView). */
+		bool bAtRoot = false;
+		/** The Normal Menu opens onto its first screen (OpenNormalMenu), for the frames drawn meanwhile (FillRootView). */
+		bool bOpening = false;
+		/** The Normal Menu closes from its first screen (Shutdown), for the frames drawn until it ends (FillRootView). */
+		bool bClosing = false;
 		int32 FirstMember = 0;
 		std::array<int8, 3> GameSlots{0, 1, 2};
 

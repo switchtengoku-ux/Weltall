@@ -161,11 +161,17 @@ namespace Weltall
 		// A menu the field runs is drawn over the field's last picture, standing still, the title's mark part of it.
 		if (Game.Menus().Running() != nullptr && Menu.HasFrame())
 		{
-			if (Menu.IsOverPicture() && Field.CaptureStill(Program, Options, Frame))
+			// Under the HD first screen, the field's compass is left out: the panels lie where it stands.
+			FFieldRenderOptions Under = Options;
+			if (Menu.ShowsHdRoot(Options, HdPanels))
+			{
+				Under.Compass = ECompassPlacement::Off;
+			}
+			if (Menu.IsOverPicture() && Field.CaptureStill(Program, Under, Frame))
 			{
 				Overlays.AddTitleMark(Session, Program, bNewer, true, Frame);
 			}
-			Menu.Capture(Options, Game.ButtonGlyphs(), Alpha, Frame);
+			Menu.Capture(Options, Game.ButtonGlyphs(), Alpha, HdPanels, Frame);
 			return true;
 		}
 		if (!Field.Capture(Program, Options, Game.ButtonGlyphs(), Alpha, Frame))
@@ -189,7 +195,7 @@ namespace Weltall
 				WorldMap.CaptureStill(Program, Options, Frame);
 				Frame.Screen = MenuScreenSize;
 			}
-			Menu.Capture(Game.Settings().Field, Game.ButtonGlyphs(), Alpha, Frame);
+			Menu.Capture(Game.Settings().Field, Game.ButtonGlyphs(), Alpha, HdPanels, Frame);
 			return true;
 		}
 		if (!WorldMap.Capture(Program, Options, Alpha, Shown, Frame))

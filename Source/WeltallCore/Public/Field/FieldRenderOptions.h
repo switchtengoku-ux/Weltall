@@ -117,6 +117,11 @@ namespace Weltall
 		 */
 		EFieldGearModels GearModels = EFieldGearModels::OutsideCutscenes;
 		EBattleFlashes BattleFlashes = EBattleFlashes::Original;
+		/**
+		 * The Normal Menu's first screen (commands, party, gold and time) drawn again sharp at the display's resolution while it
+		 * waits on its commands (FMenuHdRootScene); every other screen of the menu stays the game's own.
+		 */
+		bool bHdMenus = false;
 		ECompassPlacement Compass = ECompassPlacement::Wide;
 
 		bool operator==(const FFieldRenderOptions&) const = default;

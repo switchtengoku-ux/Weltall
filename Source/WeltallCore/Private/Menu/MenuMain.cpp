@@ -179,6 +179,7 @@ namespace Weltall
 			// After a game loaded the File screen has slid the party out already.
 			if (!bGameLoaded)
 			{
+				bClosing = true;
 				co_await SlideParty(false, false);
 			}
 			Flags[MenuFlag::PlayTime] = 0;

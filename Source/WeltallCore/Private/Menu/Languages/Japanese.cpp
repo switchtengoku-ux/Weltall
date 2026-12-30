@@ -93,6 +93,8 @@ namespace Weltall::MenuTexts
 			{"Battle flashes", "バトルの光"},
 			{"Reduced dims the bright flashes of attacks and Ethers. Off removes them.", "ひかえめは、攻撃やエーテルの強い光を弱くします。完全には消えません。"},
 			{"Reduced", "ひかえめ"},
+			{"HD menus", "HDメニュー"},
+			{"Redraws the menu's first screen sharp at your resolution.", "メニューの最初の画面を、解像度に合わせて鮮明に描きます。"},
 			{"Pause in background", "裏では一時停止"},
 			{"Pauses the game while you're in another window.", "他のウインドウを使っている間、ゲームを止めます。"},
 			{"Weight units", "重さの単位"},

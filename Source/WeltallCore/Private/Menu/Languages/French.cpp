@@ -107,6 +107,8 @@ namespace Weltall::MenuTexts
 			{"Reduced dims the bright flashes of attacks and Ethers. Off removes them.",
 				"Réduits atténue les flashs des attaques et des Ethers. Non les supprime."},
 			{"Reduced", "Réduits"},
+			{"HD menus", "Menus HD"},
+			{"Redraws the menu's first screen sharp at your resolution.", "Redessine le premier écran du menu, net à votre résolution."},
 			{"Pause in background", "Pause en arrière-plan"},
 			{"Pauses the game while you're in another window.", "Met le jeu en pause quand vous êtes dans une autre fenêtre."},
 			{"Weight units", "Unités de poids"},

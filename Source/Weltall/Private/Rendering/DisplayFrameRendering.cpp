@@ -46,10 +46,10 @@ namespace
 		AddCopyTexturePass(Target.GraphBuilder, Source, Target.Output, Copy);
 	}
 
-	void AddLayer(const FLayerTarget& Target, const Weltall::FDisplayListPart& Part)
+	/** Part drawn with its list's whole screen covering ScreenRect of the output. */
+	void AddListPasses(const FLayerTarget& Target, const Weltall::FDisplayListPart& Part, const FIntRect& ScreenRect)
 	{
 		const Weltall::FDisplayList& List = *Part.List;
-		const FIntRect ScreenRect = ToRect(Weltall::DisplayListRect(List, Target.Placed, Target.Screen));
 		FDrawListFrame Frame = Weltall::DisplayListFrame(Part, Target.Placed, Target.Area.bTouchOverlay);
 		const std::size_t End = Frame.End;
 		for (Weltall::FDisplayListStretch Stretch = Weltall::NextDisplayListStretch(List, Frame.First, End); Stretch.First < Stretch.End;
@@ -59,6 +59,11 @@ namespace
 			Frame.End = Stretch.End;
 			AddDrawListPasses(Target.GraphBuilder, VramTextureOf(*Stretch.Vram), Frame, Target.Output, ScreenRect, List.Screen);
 		}
+	}
+
+	void AddLayer(const FLayerTarget& Target, const Weltall::FDisplayListPart& Part)
+	{
+		AddListPasses(Target, Part, ToRect(Weltall::DisplayListRect(*Part.List, Target.Placed, Target.Screen)));
 	}
 
 	void AddLayer(const FLayerTarget& Target, const std::shared_ptr<const Weltall::FDisplayMovie>& Movie)
@@ -131,9 +136,29 @@ namespace
 		{
 			return;
 		}
-		std::vector<Weltall::FDisplayHdQuad> Quads;
-		Panel.Scene->Lay(static_cast<float>(Target.Area.Width()), static_cast<float>(Target.Area.Height()), Quads);
-		AddHdPanelPass(Target.GraphBuilder, Target.Output, Target.Area.Min, Quads, Panel.Atlas.get());
+		Weltall::FDisplayHdLaid Laid;
+		Panel.Scene->Lay(static_cast<float>(Target.Area.Width()), static_cast<float>(Target.Area.Height()), Laid);
+		const std::size_t Under = FMath::Min(Laid.UnderPictures, Laid.Quads.size());
+		AddHdPanelPass(Target.GraphBuilder, Target.Output, Target.Area.Min, std::vector<Weltall::FDisplayHdQuad>(Laid.Quads.begin(), Laid.Quads.begin() + Under),
+			Panel.Atlas.get());
+		for (std::size_t Index = 0; Index < Panel.Pictures.size() && Index < Laid.Places.size(); ++Index)
+		{
+			const Weltall::FDisplayHdPicture& Picture = Panel.Pictures[Index];
+			if (!Laid.Places[Index] || !Picture.List)
+			{
+				continue;
+			}
+			const std::optional<Weltall::FDisplayHdRect> Screen = Weltall::HdPictureScreenRect(*Laid.Places[Index], Picture.Bounds,
+				static_cast<float>(Picture.List->Screen.Width), static_cast<float>(Picture.List->Screen.Height));
+			if (Screen)
+			{
+				const FIntPoint Min = Target.Area.Min + FIntPoint(FMath::RoundToInt32(Screen->X), FMath::RoundToInt32(Screen->Y));
+				AddListPasses(Target, Weltall::FDisplayListPart(Picture.List),
+					FIntRect(Min, Min + FIntPoint(FMath::RoundToInt32(Screen->Width), FMath::RoundToInt32(Screen->Height))));
+			}
+		}
+		AddHdPanelPass(Target.GraphBuilder, Target.Output, Target.Area.Min, std::vector<Weltall::FDisplayHdQuad>(Laid.Quads.begin() + Under, Laid.Quads.end()),
+			Panel.Atlas.get());
 	}
 }
 

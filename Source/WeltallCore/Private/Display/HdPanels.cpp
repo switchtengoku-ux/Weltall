@@ -41,8 +41,10 @@ namespace Weltall
 		public:
 			explicit FTrialScene(std::shared_ptr<const FHdFont> InFont) : Font(std::move(InFont)) {}
 
-			void Lay(float Width, float Height, std::vector<FDisplayHdQuad>& Quads) const override
+			void Lay(float Width, float Height, FDisplayHdLaid& Laid) const override
 			{
+				Laid = {};
+				std::vector<FDisplayHdQuad>& Quads = Laid.Quads;
 				const float Scale = Height / 1080.0f;
 				const float PanelWidth = std::min(Width * 0.9f, 640.0f * Scale);
 				const float PanelHeight = 160.0f * Scale;
@@ -95,7 +97,7 @@ namespace Weltall
 
 	std::optional<FError> FHdPanels::UseFont(const IGameContent& Content)
 	{
-		SharedFont.reset();
+		KeptFont.reset();
 		SharedAtlas.reset();
 		auto Text = Content.Read(FontText);
 		if (!Text)
@@ -127,7 +129,7 @@ namespace Weltall
 			Coverage[Texel] = Picture->Pixels[Texel * 4 + 3];
 		}
 		SharedAtlas = Device.MakeHdAtlas(Picture->Width, Picture->Height, std::move(Coverage));
-		SharedFont = std::make_shared<const FHdFont>(std::move(*Font));
+		KeptFont = std::make_shared<const FHdFont>(std::move(*Font));
 		return std::nullopt;
 	}
 
@@ -135,7 +137,7 @@ namespace Weltall
 	{
 		if (bTrial)
 		{
-			Frame.Layers.emplace_back(FDisplayHdPanel{std::make_shared<FTrialScene>(SharedFont), SharedAtlas});
+			Frame.Layers.emplace_back(FDisplayHdPanel{std::make_shared<FTrialScene>(KeptFont), SharedAtlas});
 		}
 	}
 }

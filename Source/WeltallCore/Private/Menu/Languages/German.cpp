@@ -106,6 +106,8 @@ namespace Weltall::MenuTexts
 			{"Reduced dims the bright flashes of attacks and Ethers. Off removes them.",
 				"Reduziert dämpft grelle Blitze von Angriffen und Äther. Aus entfernt sie."},
 			{"Reduced", "Reduziert"},
+			{"HD menus", "HD-Menüs"},
+			{"Redraws the menu's first screen sharp at your resolution.", "Zeichnet den ersten Menübildschirm scharf in deiner Auflösung."},
 			{"Pause in background", "Pause im Hintergrund"},
 			{"Pauses the game while you're in another window.", "Pausiert das Spiel, während du in einem anderen Fenster bist."},
 			{"Weight units", "Gewichtseinheit"},

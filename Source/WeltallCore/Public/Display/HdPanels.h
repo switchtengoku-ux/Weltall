@@ -30,7 +30,9 @@ namespace Weltall
 		WELTALLCORE_API std::optional<FError> UseFont(const IGameContent& Content);
 
 		/** Null while there is none. */
-		const FHdFont* Font() const { return SharedFont.get(); }
+		const FHdFont* Font() const { return KeptFont.get(); }
+		/** The font, for scenes that keep it as long as their frames. */
+		std::shared_ptr<const FHdFont> SharedFont() const { return KeptFont; }
 		const std::shared_ptr<IDisplayHdAtlas>& Atlas() const { return SharedAtlas; }
 
 		/**
@@ -41,7 +43,7 @@ namespace Weltall
 
 	private:
 		IDisplayDevice& Device;
-		std::shared_ptr<const FHdFont> SharedFont;
+		std::shared_ptr<const FHdFont> KeptFont;
 		std::shared_ptr<IDisplayHdAtlas> SharedAtlas;
 		bool bTrial = false;
 	};

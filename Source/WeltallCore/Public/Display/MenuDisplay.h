@@ -20,6 +20,7 @@
 namespace Weltall
 {
 	class FGearModels;
+	class FHdPanels;
 	class FGearShopModel;
 	class FMenuProgram;
 	class FMenuSpriteSheet;
@@ -58,6 +59,12 @@ namespace Weltall
 			Icons.SetJapaneseCommands(bInJapaneseCommands);
 		}
 
+		/** Whether its latest frame shows the Normal Menu's first screen in HD (Capture): the picture under it then leaves out the compass. */
+		WELTALLCORE_API bool ShowsHdRoot(const FFieldRenderOptions& Options, const FHdPanels& Hd) const;
+
+		/** The menu's frames the HD first screen waits for a portrait the game does not draw before it shows without it. */
+		static constexpr uint32 HdWaitFrames = 30;
+
 		/** Whether it has a frame to show. */
 		bool HasFrame() const { return Latest >= 0; }
 		/** Whether it is drawn over the picture it was opened over: the gear shop's screen is all its own. */
@@ -65,12 +72,18 @@ namespace Weltall
 
 		/**
 		 * Adds to Frame what the display shows Alpha of the way from the menu's frame before its latest to the latest, the
-		 * player's buttons as Glyphs shows them (none: the game's pictures); nothing before its first.
+		 * player's buttons as Glyphs shows them (none: the game's pictures); nothing before its first. With the HD menus on
+		 * and a font in Hd, the Normal Menu's first screen is drawn in HD instead (FMenuHdRootScene), the game's portraits in it.
 		 */
-		WELTALLCORE_API void Capture(const FFieldRenderOptions& Options, const IButtonGlyphs* Glyphs, float Alpha, FDisplayFrame& Frame);
+		WELTALLCORE_API void Capture(const FFieldRenderOptions& Options, const IButtonGlyphs* Glyphs, float Alpha, const FHdPanels& Hd, FDisplayFrame& Frame);
 
 	private:
 		/** The gear shop's gear in the frame kept at Next: its drawing evaluated, the mesh made again when its models change. */
+		/**
+		 * The first screen of Shown in HD over Frame, once the game draws every member's portrait and until it closes: List's
+		 * backdrop and portraits taken apart, the rest of it left out.
+		 */
+		void AddHdRoot(const FMenuFrame& Shown, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame);
 		std::optional<FError> FollowGear(const FGearShopModel& Model, const FMenuFrame& Snapshot, const FFieldRenderOptions& Options, std::size_t Next);
 
 		IDisplayDevice& Device;
@@ -80,6 +93,10 @@ namespace Weltall
 		std::array<FMenuFrame, 2> Frames;
 		int32 Latest = -1;
 		bool bPrevious = false;
+		/** The number of the menu's frame from which the first screen has been shown (FMenuRootView::bShown) without a break. */
+		uint32 RootSince = 0;
+		/** Every portrait has been there, for the first screen shown since RootSince: it shows from then. */
+		bool bRootReady = false;
 		FMenuDrawBuilder Builder;
 		/** The player's button icons: the menus' sheet they swap the game's own symbols from, the port's pictures and their VRAM on the GPU. */
 		bool bJapaneseCommands = false;
