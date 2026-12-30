@@ -36,6 +36,25 @@ TEST_CASE("A pack is switched off and back on by its name", "[textures]")
 	CHECK(Off == std::vector<std::string>{"B"});
 }
 
+TEST_CASE("Packs stand in the player's order, the unlisted ones after as they came, and move one place at a time", "[textures]")
+{
+	const std::vector<std::string> Order{"XenogearsHD_pack", "b"};
+	CHECK(PackRank(Order, "xenogearshd_pack") == 0);
+	CHECK(PackRank(Order, "B") == 1);
+	CHECK(PackRank(Order, "a") == 2);
+	CHECK(PackRank({}, "a") == 0);
+	const std::vector<std::string> ByName{"a", "b", "c", "XenogearsHD_pack"};
+	const std::vector<std::string> Ranked = RankedPacks(ByName, Order);
+	CHECK(Ranked == std::vector<std::string>{"XenogearsHD_pack", "b", "a", "c"});
+	CHECK(RankedPacks(ByName, {}) == ByName);
+	CHECK(MovePackName(Ranked, "a", -1) == std::vector<std::string>{"XenogearsHD_pack", "a", "b", "c"});
+	CHECK(MovePackName(Ranked, "B", 1) == std::vector<std::string>{"XenogearsHD_pack", "a", "b", "c"});
+	// At an end, or not listed: no change.
+	CHECK(MovePackName(Ranked, "XenogearsHD_pack", -1) == Ranked);
+	CHECK(MovePackName(Ranked, "c", 1) == Ranked);
+	CHECK(MovePackName(Ranked, "missing", 1) == Ranked);
+}
+
 TEST_CASE("The packs of a textures folder are its folders and zips, the originals left out", "[textures]")
 {
 	const Testing::FTestFolder Folder("WeltallTexturePacksIn");

@@ -224,7 +224,8 @@ namespace Weltall
 		return Repeated;
 	}
 
-	void FTextureModFiles::Find(const std::filesystem::path& Folder, const std::filesystem::path& InRoot, std::span<const std::string> Off)
+	void FTextureModFiles::Find(const std::filesystem::path& Folder, const std::filesystem::path& InRoot, std::span<const std::string> Off,
+		std::span<const std::string> Order)
 	{
 		Empty();
 		Root = InRoot;
@@ -234,13 +235,16 @@ namespace Weltall
 		int32 Pages = 0;
 		int32 Left = 0;
 		std::vector<FFoundTextureFile> Layouts;
-		FindTextureFiles(Folder, Root, OpenLinked, Report, [&](FFoundTextureFile&& Found)
+		// Where the player put packs in an order, each file is taken in its pack's place there: the first file of a key
+		// is the one used, and Beetle's, which keep the shallowest, compare the pack's place before the depth.
+		struct FRankedFile
 		{
-			if (!Off.empty() && HasPackName(Off, TexturePackOf(Found.Within)))
-			{
-				++Left;
-				return;
-			}
+			int32 Rank = 0;
+			FFoundTextureFile Found;
+		};
+		std::vector<FRankedFile> Ranked;
+		const auto Take = [&](FFoundTextureFile&& Found, int32 Rank)
+		{
 			const FNameParts Parts = PartsOf(Found.Within);
 			if (Parts.Extension == "tsv")
 			{
@@ -284,9 +288,31 @@ namespace Weltall
 				++Pages;
 				return;
 			}
-			const int32 Depth = static_cast<int32>(std::ranges::count(Found.Within, '/'));
+			constexpr int32 RankDepths = 1 << 12;
+			const int32 Depth = Rank * RankDepths + static_cast<int32>(std::ranges::count(Found.Within, '/'));
 			PackRepeated += Beetle.Add(*Name, std::move(Found.File), Depth) ? 0 : 1;
+		};
+		FindTextureFiles(Folder, Root, OpenLinked, Report, [&](FFoundTextureFile&& Found)
+		{
+			const std::string_view Pack = TexturePackOf(Found.Within);
+			if (!Off.empty() && HasPackName(Off, Pack))
+			{
+				++Left;
+				return;
+			}
+			if (Order.empty())
+			{
+				Take(std::move(Found), 0);
+				return;
+			}
+			const int32 Rank = PackRank(Order, Pack);
+			Ranked.push_back({Rank, std::move(Found)});
 		});
+		std::ranges::stable_sort(Ranked, {}, &FRankedFile::Rank);
+		for (FRankedFile& File : Ranked)
+		{
+			Take(std::move(File.Found), File.Rank);
+		}
 		Repeated += AddSheets(Layouts);
 		Report(EReport::Note, "Texture replacements found in " + PathText(Folder) + ": " + std::to_string(Pngs.size()) + ", and " + std::to_string(Cells.size()) + " on " +
 			std::to_string(Sheets.size()) + " sheets");

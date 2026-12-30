@@ -429,7 +429,7 @@ namespace Weltall::MenuTexts
 			{"Pack models/FX", "3D-модели набора"},
 			{"Uses your texture pack's Gears, 3D models and effects.", "Роботы, 3D-модели и эффекты из набора текстур."},
 			{"Texture packs", "Наборы текстур"},
-			{"{}\nUses this pack's pictures. Off keeps the pack without using it.", "{}\nКартинки из этого набора. Выкл. оставляет набор, не используя его."},
+			{"{}\nOff: unused. The top one wins.\nUp: {}. Down: {}.", "{}\nВыкл.: не нужен. Верх важнее.\nВыше: {}. Ниже: {}."},
 			{"Export textures", "Экспорт текстур"},
 			{"Saves every texture as a PNG file you can edit. Existing files are kept.", "Все текстуры как файлы PNG для правки. Готовые файлы остаются."},
 			{"Export text", "Экспорт текста"},

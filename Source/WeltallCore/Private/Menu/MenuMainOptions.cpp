@@ -3,6 +3,7 @@
 #include "Game/WayBackPoint.h"
 #include "Graphics/Texture.h"
 #include "Input/KernelPad.h"
+#include "Menu/MenuAssetPages.h"
 #include "Menu/MenuMain.h"
 #include "Menu/MenuPortFrames.h"
 #include "Menu/MenuResources.h"
@@ -503,6 +504,14 @@ namespace Weltall
 				if (OnControlsPage())
 				{
 					if (!KeyOption(Code == EMenuCode::Triangle))
+					{
+						PlaySound(Effect::Buzzer);
+					}
+					bChanged = true;
+				}
+				else if (OnAssetsPage() && AssetRowPack(State.AssetPacks, State.Row))
+				{
+					if (!MoveAssetPack(Code == EMenuCode::Triangle ? -1 : 1))
 					{
 						PlaySound(Effect::Buzzer);
 					}

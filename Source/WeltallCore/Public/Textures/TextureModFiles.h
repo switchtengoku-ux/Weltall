@@ -36,7 +36,8 @@ namespace Weltall
 		 * Finds every replacement below Folder but the originals and the packs Off names (TexturePackOf). A key named twice
 		 * takes the first file by path, a PNG of its own before a sheet's picture.
 		 */
-		WELTALLCORE_API void Find(const std::filesystem::path& Folder, const std::filesystem::path& Root, std::span<const std::string> Off = {});
+		WELTALLCORE_API void Find(const std::filesystem::path& Folder, const std::filesystem::path& Root, std::span<const std::string> Off = {},
+			std::span<const std::string> Order = {});
 		WELTALLCORE_API void Empty();
 		bool Contains(uint64 Key) const { return Pngs.contains(Key) || Cells.contains(Key); }
 		std::size_t Count() const { return Pngs.size() + Cells.size(); }

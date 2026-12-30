@@ -117,7 +117,7 @@ namespace Weltall
 		{
 			return;
 		}
-		Textures.Configure({TexturesFolder(), false, Now.bCaptureTextures, Now.PackKinds.Shown(), ReadPackNames(Now.PacksOff)});
+		Textures.Configure({TexturesFolder(), false, Now.bCaptureTextures, Now.PackKinds.Shown(), ReadPackNames(Now.PacksOff), ReadPackNames(Now.PacksOrder)});
 		bFound = false;
 		FollowSettings();
 	}
@@ -125,7 +125,7 @@ namespace Weltall
 	void FPlayerAssets::FollowSettings()
 	{
 		const FPlayerSettings& Now = Settings.Settings();
-		Textures.Configure({TexturesFolder(), Now.bExternalAssets, Now.bCaptureTextures, Now.PackKinds.Shown(), ReadPackNames(Now.PacksOff)});
+		Textures.Configure({TexturesFolder(), Now.bExternalAssets, Now.bCaptureTextures, Now.PackKinds.Shown(), ReadPackNames(Now.PacksOff), ReadPackNames(Now.PacksOrder)});
 		// The recordings and messages are found again each time the replacements are switched on.
 		if (Now.bExternalAssets && !bFound)
 		{

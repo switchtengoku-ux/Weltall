@@ -380,7 +380,7 @@ namespace Weltall::MenuTexts
 			{"Pack models/FX", "パック：モデル"},
 			{"Uses your texture pack's Gears, 3D models and effects.", "テクスチャパックのギアや３Ｄモデル、エフェクトを使います。"},
 			{"Texture packs", "テクスチャパック"},
-			{"{}\nUses this pack's pictures. Off keeps the pack without using it.", "{}\nこのパックの画像を使います。オフにすると使わずに残します。"},
+			{"{}\nOff: unused. The top one wins.\nUp: {}. Down: {}.", "{}\nオフ：無視。上が優先。\n上：{}　下：{}"},
 			{"Export textures", "画像の書き出し"},
 			{"Saves every texture as a PNG file you can edit. Existing files are kept.", "ゲームのすべての画像を、書きかえられるＰＮＧで保存します。今あるファイルは残します。"},
 			{"Export text", "文章の書き出し"},

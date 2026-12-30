@@ -350,6 +350,7 @@ namespace Weltall
 			Visitor.Flag("assets.packs.scenery", Settings.PackKinds.bScenery);
 			Visitor.Flag("assets.packs.models_and_effects", Settings.PackKinds.bModelsAndEffects);
 			Visitor.Name("assets.packs.off", Settings.PacksOff);
+			Visitor.Name("assets.packs.order", Settings.PacksOrder);
 
 			Visitor.Flag("game.chapter_cards", Settings.bChapterCards);
 			Visitor.Choice("game.card_animation", Settings.CardAnimation, {"off", "original", "1s", "2s", "3s"});

@@ -50,7 +50,7 @@ namespace Weltall
 		WaitForCaptures();
 		StopAhead();
 		FinishDecodes();
-		const bool bFound = Settings.bReplacements && Settings.Folder == InSettings.Folder && Settings.PacksOff == InSettings.PacksOff;
+		const bool bFound = Settings.bReplacements && Settings.Folder == InSettings.Folder && Settings.PacksOff == InSettings.PacksOff && Settings.PacksOrder == InSettings.PacksOrder;
 		Settings = InSettings;
 		Root = CanonicalTextureRoot(Settings.Folder);
 		Files.ShowPackKinds(Settings.ShownPackKinds);
@@ -63,7 +63,7 @@ namespace Weltall
 		}
 		else if (!bFound)
 		{
-			Files.Find(Settings.Folder, Root, Settings.PacksOff);
+			Files.Find(Settings.Folder, Root, Settings.PacksOff, Settings.PacksOrder);
 		}
 		Saved.clear();
 		if (Settings.bCapture)

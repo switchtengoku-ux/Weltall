@@ -247,6 +247,8 @@ TEST_CASE("The settings' text lists every setting and reads back the same", "[Se
 	CHECK(ValueOf(Defaults, "assets.packs.off").empty());
 	CHECK(ReadPlayerSettings("assets.packs.off = XenogearsHD_pack | Perfect ART Works-texture-replacements\n").PacksOff ==
 		"XenogearsHD_pack | Perfect ART Works-texture-replacements");
+	CHECK(ValueOf(Defaults, "assets.packs.order").empty());
+	CHECK(ReadPlayerSettings("assets.packs.order = B pack | A pack\n").PacksOrder == "B pack | A pack");
 	CHECK(ValueOf(Defaults, "controls.camera_buttons") == "rotate");
 	CHECK(ReadPlayerSettings("controls.camera_buttons = zoom\n").Controls.CameraButtons == ECameraButtons::Zoom);
 	CHECK(ValueOf(Defaults, "controls.original_button_icons") == "false");

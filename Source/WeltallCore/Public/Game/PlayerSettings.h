@@ -100,6 +100,11 @@ namespace Weltall
 		 * (ReadPackNames): none of their pictures show. Empty for every pack on.
 		 */
 		std::string PacksOff;
+		/**
+		 * The texture packs in the player's order, first to last, as one line (ReadPackNames): where two give the same
+		 * picture, the first is used. Packs not listed come after, by name. Empty for every pack by name.
+		 */
+		std::string PacksOrder;
 		FFieldCameraOffsets Camera = FFieldCameraOffsets::Defaults();
 		/** The player's framing of the world map. */
 		FWorldMapCameraOffsets WorldMapCamera;

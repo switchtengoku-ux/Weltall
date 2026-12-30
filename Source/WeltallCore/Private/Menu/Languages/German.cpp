@@ -440,7 +440,7 @@ namespace Weltall::MenuTexts
 			{"Pack models/FX", "Paket: Modelle/Effekte"},
 			{"Uses your texture pack's Gears, 3D models and effects.", "Nutzt Gears, 3D-Modelle und Effekte deines Texturpakets."},
 			{"Texture packs", "Texturpakete"},
-			{"{}\nUses this pack's pictures. Off keeps the pack without using it.", "{}\nNutzt die Bilder dieses Pakets. Aus behält es, ohne es zu nutzen."},
+			{"{}\nOff: unused. The top one wins.\nUp: {}. Down: {}.", "{}\nAus: ignoriert. Oben zählt.\nAuf: {}. Ab: {}."},
 			{"Export textures", "Texturen exportieren"},
 			{"Saves every texture as a PNG file you can edit. Existing files are kept.",
 				"Speichert jede Textur als PNG-Datei zum Bearbeiten. Vorhandene Dateien bleiben."},

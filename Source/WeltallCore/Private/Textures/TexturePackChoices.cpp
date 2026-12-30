@@ -97,6 +97,29 @@ namespace Weltall
 		return Names;
 	}
 
+	int32 PackRank(std::span<const std::string> Order, std::string_view Pack)
+	{
+		const auto Found = std::ranges::find_if(Order, [Pack](const std::string& Listed) { return SameName(Listed, Pack); });
+		return static_cast<int32>(Found - Order.begin());
+	}
+
+	std::vector<std::string> RankedPacks(std::vector<std::string> Packs, std::span<const std::string> Order)
+	{
+		std::ranges::stable_sort(Packs, {}, [Order](const std::string& Pack) { return PackRank(Order, Pack); });
+		return Packs;
+	}
+
+	std::vector<std::string> MovePackName(std::vector<std::string> Ranked, std::string_view Name, int32 Direction)
+	{
+		const int32 At = PackRank(Ranked, Name);
+		const int32 To = At + Direction;
+		if (At < static_cast<int32>(Ranked.size()) && To >= 0 && To < static_cast<int32>(Ranked.size()))
+		{
+			std::swap(Ranked[static_cast<std::size_t>(At)], Ranked[static_cast<std::size_t>(To)]);
+		}
+		return Ranked;
+	}
+
 	std::vector<std::string> TexturePacksIn(const std::filesystem::path& Folder)
 	{
 		std::vector<std::string> Packs;

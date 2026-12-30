@@ -28,6 +28,18 @@ namespace Weltall
 	WELTALLCORE_API std::vector<std::string> SwitchPackName(std::vector<std::string> Names, std::string_view Name);
 
 	/**
+	 * Where a pack stands in the player's order (FPlayerSettings::PacksOrder): its place there, or past every listed one
+	 * where it is not listed. Where two packs give the same picture, the one standing first is used.
+	 */
+	WELTALLCORE_API int32 PackRank(std::span<const std::string> Order, std::string_view Pack);
+
+	/** Packs in the player's order: the listed ones first as listed, then the others in the order they came. */
+	WELTALLCORE_API std::vector<std::string> RankedPacks(std::vector<std::string> Packs, std::span<const std::string> Order);
+
+	/** Ranked with Name one place up (Direction -1) or down (1); the same where it cannot move. */
+	WELTALLCORE_API std::vector<std::string> MovePackName(std::vector<std::string> Ranked, std::string_view Name, int32 Direction);
+
+	/**
 	 * The packs at the top of a textures folder, as TexturePackOf names them, sorted by name: its folders, but the
 	 * originals and hidden ones, and its zips, linked ones too. A folder and a zip of the same name are one pack.
 	 */

@@ -400,8 +400,8 @@ namespace Weltall::OptionsText
 		inline constexpr std::array<FWords, 6> States{"Ready", "Working", "Done", "Cancelled", "Failed", "Unavailable"};
 		/** The packs' heading, and each pack's help: its name is the row's label. */
 		inline constexpr FWords Packs = "Texture packs";
-		/** The pack's whole name, then what the row does. */
-		inline constexpr FHelp Pack = "{}\nUses this pack's pictures. Off keeps the pack without using it.";
+		/** The pack's whole name, what the row does, then the buttons that move the pack up and down the order. */
+		inline constexpr FHelp Pack = "{}\nOff: unused. The top one wins.\nUp: {}. Down: {}.";
 	}
 
 	namespace Camera

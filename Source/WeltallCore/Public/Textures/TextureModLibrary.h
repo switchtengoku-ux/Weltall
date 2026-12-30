@@ -32,6 +32,8 @@ namespace Weltall
 		uint8 ShownPackKinds = 0xFF;
 		/** The packs left out, by name (TexturePackOf): none of their files are found. */
 		std::vector<std::string> PacksOff;
+		/** The packs in the player's order (PackRank): where two give the same picture, the first is used. */
+		std::vector<std::string> PacksOrder;
 
 		bool operator==(const FTextureModSettings&) const = default;
 	};

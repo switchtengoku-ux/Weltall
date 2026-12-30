@@ -287,6 +287,10 @@ namespace Weltall
 		bool RefreshAssetProgress();
 		bool StepAssetOption();
 		bool ActivateAssetOption();
+		/** On a texture pack's row, moves the pack up (Direction -1) or down the order; false where it cannot. */
+		bool MoveAssetPack(int32 Direction);
+		/** The key or controller button the player presses for a menu role's button (0x10 Triangle, 0x80 Square), as its icon names it. */
+		std::string MenuRoleKey(uint16 Role) const;
 		bool OnControlsPage() const;
 		/** RetroAchievements' pages, before Modding. */
 		bool OnAchievementsPages() const;

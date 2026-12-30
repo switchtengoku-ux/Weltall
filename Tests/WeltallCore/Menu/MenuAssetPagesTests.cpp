@@ -87,9 +87,21 @@ TEST_CASE("Asset page words fit the game's font and menu strips", "[Menu][Assets
 		{
 			// With a pack whose name is longer than its row has room for.
 			const std::vector<std::string> Packs{"Perfect ART Works-texture-replacements-extra-long"};
-			for (const auto& Row : AssetSettingsRows({}, {static_cast<EAssetExportState>(State), EAssetExportKind::Music, 99, 100, 1}, Packs))
+			// The longest default keys' labels in its help, a PlayStation controller's.
+			for (const auto& Row : AssetSettingsRows({}, {static_cast<EAssetExportState>(State), EAssetExportKind::Music, 99, 100, 1}, Packs, "Square", "Triangle"))
 			{
 				INFO(Row.Label);
+				if (Row.Label.ends_with(".."))
+				{
+					// The pack's help keeps every word within its three lines: nothing is broken past the last.
+					std::string Whole = OptionsText::Fill(OptionsText::Assets::Pack.Shown(), {"", "Square", "Triangle"});
+					const auto Letters = [](std::string Text)
+					{
+						std::erase_if(Text, [](char Character) { return Character == ' ' || Character == '\n'; });
+						return Text;
+					};
+					CHECK(Letters(Row.Help[1] + Row.Help[2]) == Letters(Whole));
+				}
 				CHECK(Testing::WordsWidth(Font, Row.Label) + 8 + Testing::WordsWidth(Font, Row.Value) <= 256);
 				for (const auto& Line : Row.Help) { CHECK(Testing::WordsWidth(Font, Line) <= 244); }
 			}
@@ -166,7 +178,7 @@ TEST_CASE("The Assets page lists the texture packs under a heading, each switche
 	CHECK(AssetSettingsRows(Settings, {}).size() == static_cast<std::size_t>(AssetRow::PacksHeading));
 	const std::vector<std::string> Packs{"Perfect ART Works-texture-replacements", "XenogearsHD_pack"};
 	Settings.PacksOff = "xenogearshd_pack";
-	const auto Rows = AssetSettingsRows(Settings, {}, Packs);
+	const auto Rows = AssetSettingsRows(Settings, {}, Packs, "F", "Space");
 	REQUIRE(Rows.size() == static_cast<std::size_t>(AssetRow::FirstPack) + Packs.size());
 	CHECK(Rows[AssetRow::PacksHeading].bHeading);
 	CHECK(Rows[AssetRow::PacksHeading].Label == "Texture packs");
@@ -176,6 +188,7 @@ TEST_CASE("The Assets page lists the texture packs under a heading, each switche
 	CHECK(Rows[AssetRow::FirstPack].Value == "On");
 	CHECK(Rows[AssetRow::FirstPack + 1].Label == "XenogearsHD pack");
 	CHECK(Rows[AssetRow::FirstPack + 1].Help[0] == "XenogearsHD pack");
+	CHECK(Rows[AssetRow::FirstPack + 1].Help[2] == "Up: F. Down: Space.");
 	CHECK(Rows[AssetRow::FirstPack + 1].Value == "Off");
 	CHECK(AssetRowPack(Packs, AssetRow::FirstPack + 1) == Packs[1]);
 	CHECK_FALSE(AssetRowPack(Packs, AssetRow::PacksHeading));

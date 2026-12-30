@@ -76,9 +76,9 @@ namespace
 	{
 		explicit FLibrary(const char* Name) : Folder(Name) {}
 
-		void Configure(bool bReplacements, bool bCapture, uint8 Kinds = 0xFF, std::vector<std::string> Off = {})
+		void Configure(bool bReplacements, bool bCapture, uint8 Kinds = 0xFF, std::vector<std::string> Off = {}, std::vector<std::string> Order = {})
 		{
-			Library.Configure({Folder.Path, bReplacements, bCapture, Kinds, std::move(Off)});
+			Library.Configure({Folder.Path, bReplacements, bCapture, Kinds, std::move(Off), std::move(Order)});
 		}
 		/** Finds the folder's pictures again. */
 		void Refresh()
@@ -361,6 +361,32 @@ TEST_CASE("A texture pack the player turned off is not read, the others and the 
 	// Back on: as before.
 	Mods.Configure(true, false);
 	CHECK(Mods.Read(OwnOfSecond, 4, 2).Image);
+}
+
+TEST_CASE("Where two packs picture the same texture, the one first in the player's order is used", "[textures]")
+{
+	FLibrary Mods("WeltallPacksOrder");
+	constexpr uint64 Shared = 0x5555666677778888ull;
+	Mods.Folder.Put("A pack/" + PngName(Shared), TextOf(SolidPng(4, 2, {255, 0, 0, 255})));
+	Mods.Folder.Put("B pack/" + PngName(Shared), TextOf(SolidPng(4, 2, {0, 0, 255, 255})));
+
+	// No order: by name, as before.
+	Mods.Configure(true, false);
+	const FTextureModLookup ByName = Mods.Read(Shared, 4, 2);
+	REQUIRE(ByName.Image);
+	CHECK(ByName.Image->Rgba[0] == 255);
+
+	// B first: its picture is used; the name's case does not matter.
+	Mods.Configure(true, false, 0xFF, {}, {"b PACK"});
+	const FTextureModLookup Ordered = Mods.Read(Shared, 4, 2);
+	REQUIRE(Ordered.Image);
+	CHECK(Ordered.Image->Rgba[2] == 255);
+
+	// B first but off: A's again.
+	Mods.Configure(true, false, 0xFF, {"B pack"}, {"B pack"});
+	const FTextureModLookup FirstOff = Mods.Read(Shared, 4, 2);
+	REQUIRE(FirstOff.Image);
+	CHECK(FirstOff.Image->Rgba[0] == 255);
 }
 
 TEST_CASE("Zipped texture packs are read in place", "[textures]")

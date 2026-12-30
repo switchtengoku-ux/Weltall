@@ -46,7 +46,8 @@ namespace Weltall
 		return Packs[static_cast<std::size_t>(Pack)];
 	}
 
-	std::vector<FSettingsRow> AssetSettingsRows(const FPlayerSettings& Settings, FMenuAssetProgress Progress, std::span<const std::string> Packs)
+	std::vector<FSettingsRow> AssetSettingsRows(const FPlayerSettings& Settings, FMenuAssetProgress Progress, std::span<const std::string> Packs, std::string_view UpKey,
+		std::string_view DownKey)
 	{
 		namespace Text = OptionsText::Assets;
 		const bool bRunning = Progress.State == EAssetExportState::Running;
@@ -96,7 +97,7 @@ namespace Weltall
 			{
 				// Shown in the font's characters, cut short where the row has no room; the help names it whole, as far as a line goes.
 				Rows.push_back({FFileBrowser::ShortDisplayName(Pack, PackLetters), std::string(HasPackName(Off, Pack) ? OptionsText::Off : OptionsText::On),
-					OptionsText::Fill(Text::Pack, {FFileBrowser::ShortDisplayName(Pack, HelpLetters)})});
+					OptionsText::Fill(Text::Pack, {FFileBrowser::ShortDisplayName(Pack, HelpLetters), UpKey, DownKey})});
 			}
 		}
 		return Rows;

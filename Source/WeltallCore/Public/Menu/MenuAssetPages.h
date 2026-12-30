@@ -68,5 +68,10 @@ namespace Weltall
 
 	/** The texture pack a row switches, of Packs in the order they were shown; none for another row. */
 	WELTALLCORE_API std::optional<std::string> AssetRowPack(std::span<const std::string> Packs, int32 Row);
-	WELTALLCORE_API std::vector<FSettingsRow> AssetSettingsRows(const FPlayerSettings& Settings, FMenuAssetProgress Progress, std::span<const std::string> Packs = {});
+	/**
+	 * The Assets page's rows; the texture packs' rows for Packs, in their order, their help naming the keys that move a
+	 * pack up and down it.
+	 */
+	WELTALLCORE_API std::vector<FSettingsRow> AssetSettingsRows(const FPlayerSettings& Settings, FMenuAssetProgress Progress, std::span<const std::string> Packs = {},
+		std::string_view UpKey = {}, std::string_view DownKey = {});
 }

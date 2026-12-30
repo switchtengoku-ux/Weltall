@@ -174,6 +174,50 @@ TEST_CASE("The Assets page changes replacements and starts, refreshes and cancel
 	CHECK(Settings.Kept.front().bExternalAssets);
 }
 
+TEST_CASE("On the Assets page, a texture pack's row turns it off and the menus' Triangle and Square move it up and down", "[Menu][Content][Assets]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	const auto Executable = ReadBootExecutable(*Disc);
+	REQUIRE(Executable);
+	class FPacks final : public IMenuAssets
+	{
+	public:
+		FMenuAssetProgress Progress() const override { return {}; }
+		bool StartExport(EAssetExportKind) override { return false; }
+		EShareableStart StartShareable(std::string_view, bool) override { return EShareableStart::Started; }
+		void CancelExport() override {}
+		std::vector<std::string> TexturePacks() const override { return {"A pack", "B pack", "C pack"}; }
+	} Packs;
+	FRecordedSettings Settings;
+	Settings.AssetExport = &Packs;
+	auto Play = FMenuPlay::NewGame(Disc->Image(), *Executable, 1, {EMenuMode::LoadGame, 0, false}, nullptr, &Settings);
+	REQUIRE(Play);
+	FMenuPlay& Menu = **Play;
+	Wait(Menu, 30);
+	Press(Menu, EPadButton::Down);
+	Press(Menu, EPadButton::Cross, 40);
+	Press(Menu, EPadButton::L1);
+	PastBalance(Menu);
+	Press(Menu, EPadButton::Cross);
+	// Down past the page's rows and the packs' heading, which the cursor steps over, to the first pack.
+	for (int32 Row = 0; Row < AssetRow::PacksHeading - 1; ++Row)
+	{
+		Press(Menu, EPadButton::Down);
+	}
+	Press(Menu, EPadButton::Cross);
+	CHECK(Settings.Current.PacksOff == "A pack");
+	Press(Menu, EPadButton::Cross);
+	CHECK(Settings.Current.PacksOff.empty());
+	// The pad's Triangle, the menus' Square, moves it down; the pad's Square, the menus' Triangle, back up, the cursor with it.
+	Press(Menu, EPadButton::Triangle);
+	CHECK(Settings.Current.PacksOrder == "B pack | A pack | C pack");
+	Press(Menu, EPadButton::Square);
+	CHECK(Settings.Current.PacksOrder == "A pack | B pack | C pack");
+	// At the top it stays.
+	Press(Menu, EPadButton::Square);
+	CHECK(Settings.Current.PacksOrder == "A pack | B pack | C pack");
+}
+
 TEST_CASE("The Modding page changes balance and party options without external assets", "[Menu][Content][Balance]")
 {
 	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
