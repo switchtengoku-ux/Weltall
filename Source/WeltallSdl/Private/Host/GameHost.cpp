@@ -2,6 +2,8 @@
 
 #include "Host/LogReport.h"
 
+#include <SDL3/SDL_log.h>
+
 #include <utility>
 
 namespace Weltall::Sdl
@@ -31,6 +33,7 @@ namespace Weltall::Sdl
 		const FPlayerSettings& Settings, IDisplayDevice& DisplayDevice)
 	{
 		std::unique_ptr<FGameHost> Host(new FGameHost(SetupOf(Disc, OtherDisc, Files, std::move(StartSound), Settings), DisplayDevice));
+		Host->UseHdFont(Files.Content);
 		if (std::optional<FError> Error = Host->Game.PowerOn())
 		{
 			return std::move(*Error);
@@ -42,6 +45,7 @@ namespace Weltall::Sdl
 		const FPlayerSettings& Settings, IDisplayDevice& DisplayDevice, uint16 Number, FGameRun::FStateStaged Staged)
 	{
 		std::unique_ptr<FGameHost> Host(new FGameHost(SetupOf(Disc, OtherDisc, Files, std::move(StartSound), Settings), DisplayDevice));
+		Host->UseHdFont(Files.Content);
 		if (std::optional<FError> Error = Host->Game.EnterField(Number, std::move(Staged)))
 		{
 			return std::move(*Error);
@@ -51,6 +55,14 @@ namespace Weltall::Sdl
 
 	FGameHost::FGameHost(FGameRunSetup Setup, IDisplayDevice& DisplayDevice) : Display(DisplayDevice, WELTALL_VERSION), Game(std::move(Setup), *this)
 	{
+	}
+
+	void FGameHost::UseHdFont(const IGameContent& Content)
+	{
+		if (std::optional<FError> Error = Display.UseHdFont(Content))
+		{
+			SDL_Log("HD panels draw no text: %s", Error->Message.c_str());
+		}
 	}
 
 	FDisplayFrame FGameHost::Capture()

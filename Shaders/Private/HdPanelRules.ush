@@ -1,0 +1,90 @@
+// An HD panel's quad (Weltall::FDisplayHdQuad), drawn in the display's own pixels so that it is sharp at any size: a box with
+// rounded corners, a border and a gradient fill, a glyph of the panel's atlas, or a shape, their edges smoothed from distances.
+// Premultiplied alpha. Each frontend's shader declares, before it, the atlas as Atlas with its AtlasSampler (bilinear, its
+// smaller sizes between).
+
+#pragma once
+
+struct FHdQuad
+{
+	// Left, top, right, bottom, in the picture area's pixels.
+	float4 Rect;
+	// The atlas's UVs at the left top and right bottom.
+	float4 Uv;
+	float4 Color0;
+	float4 Color1;
+	float4 BorderColor;
+	// Corner radius, border width, kind (0 box, 1 glyph, 2 pointer, 3 diamond), 1 for a gradient from left to right.
+	float4 Shape;
+};
+
+static const uint HdKind_Box = 0;
+static const uint HdKind_Glyph = 1;
+static const uint HdKind_Pointer = 2;
+static const uint HdKind_Diamond = 3;
+
+uint HdKindOf(FHdQuad Quad)
+{
+	return (uint)(Quad.Shape.z + 0.5);
+}
+
+// The pixels of room around a quad that is drawn from distances, for its smoothed edge.
+float HdRoomOf(FHdQuad Quad)
+{
+	return HdKindOf(Quad) == HdKind_Glyph ? 0.0 : 1.0;
+}
+
+float HdRoundedBox(float2 P, float2 Half, float Radius)
+{
+	const float R = min(Radius, min(Half.x, Half.y));
+	const float2 Q = abs(P) - (Half - R);
+	return length(max(Q, 0.0)) + min(max(Q.x, Q.y), 0.0) - R;
+}
+
+// A triangle filling its quad, pointing right: corners (0, 0), (w, h / 2), (0, h).
+float HdPointer(float2 Local, float2 Size)
+{
+	const float2 UpperNormal = normalize(float2(Size.y * 0.5, -Size.x));
+	const float2 LowerNormal = normalize(float2(Size.y * 0.5, Size.x));
+	const float Left = -Local.x;
+	const float Upper = dot(Local, UpperNormal);
+	const float Lower = dot(Local - float2(0.0, Size.y), LowerNormal);
+	return max(Left, max(Upper, Lower));
+}
+
+float HdDiamond(float2 P, float2 Half)
+{
+	return (abs(P.x) / Half.x + abs(P.y) / Half.y - 1.0) * (Half.x * Half.y) / length(Half);
+}
+
+// The quad's colour at Local, a pixel's place from its left top.
+float4 ShadeHdQuad(FHdQuad Quad, float2 Local)
+{
+	const float2 Size = max(Quad.Rect.zw - Quad.Rect.xy, 0.001);
+	const uint Kind = HdKindOf(Quad);
+	if (Kind == HdKind_Glyph)
+	{
+		const float2 Uv = lerp(Quad.Uv.xy, Quad.Uv.zw, saturate(Local / Size));
+		return Quad.Color0 * Atlas.Sample(AtlasSampler, Uv).a;
+	}
+	const float2 Half = Size * 0.5;
+	const float2 P = Local - Half;
+	if (Kind == HdKind_Pointer)
+	{
+		return Quad.Color0 * saturate(0.5 - HdPointer(Local, Size));
+	}
+	if (Kind == HdKind_Diamond)
+	{
+		return Quad.Color0 * saturate(0.5 - HdDiamond(P, Half));
+	}
+	const float Distance = HdRoundedBox(P, Half, Quad.Shape.x);
+	const float T = Quad.Shape.w > 0.5 ? saturate(Local.x / Size.x) : saturate(Local.y / Size.y);
+	float4 Color = lerp(Quad.Color0, Quad.Color1, T);
+	const float BorderWidth = Quad.Shape.y;
+	if (BorderWidth > 0.0)
+	{
+		// Inside the border's inner edge the fill, on the border its colour.
+		Color = lerp(Quad.BorderColor, Color, saturate(0.5 - (Distance + BorderWidth)));
+	}
+	return Color * saturate(0.5 - Distance);
+}

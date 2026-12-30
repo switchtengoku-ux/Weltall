@@ -165,6 +165,24 @@ namespace Weltall::Testing
 
 		IScenePictures* Packs() override { return TexturePacks; }
 
+		/** An HD panels' atlas as it was given. */
+		struct FHdAtlasKept final : IDisplayHdAtlas
+		{
+			int32 Width = 0;
+			int32 Height = 0;
+			std::vector<uint8> Coverage;
+		};
+
+		std::shared_ptr<IDisplayHdAtlas> MakeHdAtlas(int32 Width, int32 Height, std::vector<uint8> Coverage) override
+		{
+			auto Made = std::make_shared<FHdAtlasKept>();
+			Made->Width = Width;
+			Made->Height = Height;
+			Made->Coverage = std::move(Coverage);
+			HdAtlas = Made;
+			return Made;
+		}
+
 		std::vector<std::shared_ptr<FVramKept>> Vrams;
 		int32 LinesMade = 0;
 		int32 PicturesMade = 0;
@@ -178,5 +196,7 @@ namespace Weltall::Testing
 		std::shared_ptr<std::function<void()>> WhileFollowed = std::make_shared<std::function<void()>>();
 		/** The texture packs in use, null for none. */
 		IScenePictures* TexturePacks = nullptr;
+		/** The last HD panels' atlas made. */
+		std::shared_ptr<FHdAtlasKept> HdAtlas;
 	};
 }

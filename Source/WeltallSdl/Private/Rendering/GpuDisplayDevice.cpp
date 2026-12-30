@@ -1,5 +1,7 @@
 #include "Rendering/GpuDisplayDevice.h"
 
+#include "Rendering/HdPanelRenderer.h"
+
 #include "Kit/Gpu/GpuTextures.h"
 #include "Rendering/DisplayPictures.h"
 #include "Rendering/MovieTextures.h"
@@ -57,5 +59,10 @@ namespace Weltall::Sdl
 	std::shared_ptr<IDisplayBuffers> FGpuDisplayDevice::MakeBuffers()
 	{
 		return std::make_shared<FPictureBuffers>();
+	}
+
+	std::shared_ptr<IDisplayHdAtlas> FGpuDisplayDevice::MakeHdAtlas(int32 Width, int32 Height, std::vector<uint8> Coverage)
+	{
+		return std::make_shared<FHdAtlasTexture>(Width, Height, std::move(Coverage));
 	}
 }

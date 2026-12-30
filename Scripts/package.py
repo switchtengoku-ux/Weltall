@@ -61,7 +61,7 @@ import recomplauncher
 
 REPO = Path(__file__).resolve().parent.parent
 STORY = "Content/Story"
-PROJECT_PATHS = ["Weltall.uproject", "Config", "Content/Story", "Content/Examples", "Shaders", "Source", "Docs", "Build/Windows/Application.ico",
+PROJECT_PATHS = ["Weltall.uproject", "Config", "Content/Story", "Content/Examples", "Content/HdPanels", "Shaders", "Source", "Docs", "Build/Windows/Application.ico",
                  "Build/Android/res"]
 PROJECT = REPO / "out" / "package" / "Weltall"
 BUILDS = REPO / "out" / "builds"

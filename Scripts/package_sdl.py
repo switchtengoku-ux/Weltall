@@ -34,12 +34,12 @@ import recomplauncher
 PROJECT = package.REPO / "out" / "package" / "WeltallSdl"
 BUILDS = package.BUILDS / "Sdl"
 SOURCE = "Source/WeltallSdl"
-PROJECT_PATHS = ["Source/WeltallCore", "Source/ThirdParty", SOURCE, "Shaders", "Content/Story", "Content/Examples", "Config/DefaultGame.ini",
+PROJECT_PATHS = ["Source/WeltallCore", "Source/ThirdParty", SOURCE, "Shaders", "Content/Story", "Content/Examples", "Content/HdPanels", "Config/DefaultGame.ini",
                  "ThirdParty/Catch2", "Docs"]
 PRESETS = {"Windows": "windows", "Linux": "linux-release"}
 PROGRAMS = {"Windows": "WeltallSdl.exe", "Linux": "WeltallSdl"}
 # What the build puts beside the program for it.
-CONTENT = ["Story", "Examples"]
+CONTENT = ["Story", "Examples", "HdPanels"]
 NOTICES = "NOTICES.txt"
 # The C library of the oldest systems a Linux package is meant for.
 GLIBC = (2, 31)

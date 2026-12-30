@@ -33,6 +33,7 @@ namespace Weltall::Sdl
 		std::shared_ptr<IDisplayPicture> MakePicture(FDisplayFrame Shown) override;
 		std::shared_ptr<IDisplayBuffers> MakeBuffers() override;
 		IScenePictures* Packs() override;
+		std::shared_ptr<IDisplayHdAtlas> MakeHdAtlas(int32 Width, int32 Height, std::vector<uint8> Coverage) override;
 
 	private:
 		SDL_GPUDevice* Device;

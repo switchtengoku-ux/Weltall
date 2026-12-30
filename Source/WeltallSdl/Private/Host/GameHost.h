@@ -47,6 +47,9 @@ namespace Weltall::Sdl
 	private:
 		FGameHost(FGameRunSetup Setup, IDisplayDevice& DisplayDevice);
 
+		/** Gives the display the HD panels' font of the port's content, saying so in the log where it cannot. */
+		void UseHdFont(const IGameContent& Content);
+
 		/** What a game of these runs with. */
 		static FGameRunSetup SetupOf(const FIso9660& Disc, const FIso9660* OtherDisc, const FFiles& Files, FStartSound StartSound, const FPlayerSettings& Settings);
 

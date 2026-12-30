@@ -1,0 +1,38 @@
+// An HD panel's quads (HdPanelRules.ush), all drawn in one pass: six vertices a quad, built from their index.
+
+#include "/Engine/Public/Platform.ush"
+
+Texture2D Atlas;
+SamplerState AtlasSampler;
+
+#include "HdPanelRules.ush"
+
+StructuredBuffer<FHdQuad> Quads;
+float2 TargetSize;
+// Where the picture area's pixel (0, 0) lies in the target.
+float2 Offset;
+
+void MainVS(
+	uint VertexId : SV_VertexID,
+	out float4 OutPosition : SV_POSITION,
+	noperspective out float2 OutLocal : TEXCOORD0,
+	nointerpolation out uint OutQuad : TEXCOORD1)
+{
+	const uint QuadIndex = VertexId / 6;
+	const uint CornerIndex = VertexId % 6;
+	// Two triangles: (0, 1, 2) and (1, 3, 2) of the corners left top, right top, left bottom, right bottom.
+	const uint Corner = CornerIndex < 3 ? CornerIndex : (CornerIndex == 3 ? 1 : (CornerIndex == 4 ? 3 : 2));
+	const float2 Along = float2(Corner & 1, Corner >> 1);
+	const FHdQuad Quad = Quads[QuadIndex];
+	const float Room = HdRoomOf(Quad);
+	const float2 Place = lerp(Quad.Rect.xy - Room, Quad.Rect.zw + Room, Along);
+	const float2 Ndc = (Place + Offset) / TargetSize * 2.0 - 1.0;
+	OutPosition = float4(Ndc.x, -Ndc.y, 0.0, 1.0);
+	OutLocal = Place - Quad.Rect.xy;
+	OutQuad = QuadIndex;
+}
+
+float4 MainPS(float4 SvPosition : SV_POSITION, noperspective float2 Local : TEXCOORD0, nointerpolation uint QuadIndex : TEXCOORD1) : SV_Target0
+{
+	return ShadeHdQuad(Quads[QuadIndex], Local);
+}

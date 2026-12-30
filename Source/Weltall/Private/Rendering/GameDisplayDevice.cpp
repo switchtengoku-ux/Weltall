@@ -5,6 +5,7 @@
 #include "RenderGraphUtils.h"
 #include "RenderingThread.h"
 #include "Rendering/FieldScreenUnitsRendering.h"
+#include "Rendering/HdPanelRendering.h"
 #include "Rendering/MovieRendering.h"
 #include "Rendering/SharedRenderResource.h"
 #include "Rendering/TextureMods.h"
@@ -91,6 +92,11 @@ std::shared_ptr<const Weltall::IDisplaySceneMesh> FGameDisplayDevice::MakeSceneM
 std::shared_ptr<Weltall::IDisplayPicture> FGameDisplayDevice::MakePicture(Weltall::FDisplayFrame Shown)
 {
 	return FDisplayPictureTextures::Make(MoveTemp(Shown));
+}
+
+std::shared_ptr<Weltall::IDisplayHdAtlas> FGameDisplayDevice::MakeHdAtlas(int32 Width, int32 Height, std::vector<uint8> Coverage)
+{
+	return std::make_shared<FDisplayHdAtlas>(ShareRenderResource(new FHdPanelAtlas(Width, Height, Coverage)));
 }
 
 std::shared_ptr<Weltall::IDisplayBuffers> FGameDisplayDevice::MakeBuffers()

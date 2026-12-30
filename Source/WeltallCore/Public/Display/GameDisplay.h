@@ -4,6 +4,7 @@
 #include "Display/BattlingDisplay.h"
 #include "Display/DisplayFrame.h"
 #include "Display/FieldDisplay.h"
+#include "Display/HdPanels.h"
 #include "Display/MenuDisplay.h"
 #include "Display/MovieDisplay.h"
 #include "Display/NoticeDisplay.h"
@@ -39,6 +40,9 @@ namespace Weltall
 		/** Whether the menus draw past the 320 x 224 screen's edges where the display shows them. */
 		void SetMenuDrawingAreaWide(bool bWide) { Menu.SetWideDrawingArea(bWide); }
 
+		/** Reads the HD panels' font from the port's content (FHdPanels::UseFont); the panels draw no text without it. */
+		std::optional<FError> UseHdFont(const IGameContent& Content) { return HdPanels.UseFont(Content); }
+
 	private:
 		/** What the program running shows. */
 		void CaptureProgram(const FGameRun& Game, FDisplayFrame& Frame);
@@ -55,6 +59,7 @@ namespace Weltall
 		FBattleDisplay Battle;
 		FBattlingDisplay Battling;
 		FOverlayDisplay Overlays;
+		FHdPanels HdPanels;
 		/** What the last frame captured showed of the program, before the port's own marks and windows: what the screen holds. */
 		FDisplayFrame Shown;
 	};

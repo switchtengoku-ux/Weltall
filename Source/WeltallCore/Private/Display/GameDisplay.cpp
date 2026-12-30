@@ -18,7 +18,7 @@ namespace Weltall
 {
 	FGameDisplay::FGameDisplay(IDisplayDevice& Device, std::string InVersion)
 		: Notice(Device), Credits(Device), Movie(Device), Field(Device), Menu(Device), WorldMap(Device), Battle(Device), Battling(Device),
-		  Overlays(Device, std::move(InVersion))
+		  Overlays(Device, std::move(InVersion)), HdPanels(Device)
 	{
 	}
 
@@ -109,6 +109,7 @@ namespace Weltall
 		{
 			Battle.AddDeathblowList(*List, *Game.Loop()->Battle(), Game.ButtonGlyphs(), Frame);
 		}
+		HdPanels.AddTrial(Frame);
 	}
 
 	void FGameDisplay::CaptureProgram(const FGameRun& Game, FDisplayFrame& Frame)

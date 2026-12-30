@@ -17,6 +17,7 @@ namespace Weltall::Sdl
 {
 	class FCrtRenderer;
 	class FDrawListRenderer;
+	class FHdPanelRenderer;
 	class FMovieRenderer;
 	class FPicturePasses;
 	class FPictureRenderer;
@@ -70,6 +71,7 @@ namespace Weltall::Sdl
 		void Ready(FReadying& Frame, const FDisplayTransition& Transition);
 		void Ready(FReadying& Frame, const FDisplayScreenWave& Wave);
 		void Ready(FReadying& Frame, const FDisplayTrails& Trails);
+		void Ready(FReadying& Frame, const FDisplayHdPanel& Panel);
 
 		SDL_GPUDevice* Device = nullptr;
 		SDL_GPUTextureFormat Format = SDL_GPU_TEXTUREFORMAT_INVALID;
@@ -82,6 +84,7 @@ namespace Weltall::Sdl
 		std::unique_ptr<FVramRenderer> Vrams;
 		std::unique_ptr<FCrtRenderer> Crt;
 		std::unique_ptr<FTouchControlsRenderer> TouchControls;
+		std::unique_ptr<FHdPanelRenderer> HdPanels;
 		/** The frame composed before it is stretched or shown as a CRT does. */
 		SdlKit::FKeptTexture Composed;
 		/** Where a picture is blurred time and again, as large as the frame. */

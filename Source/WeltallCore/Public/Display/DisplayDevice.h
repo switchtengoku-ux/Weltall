@@ -8,11 +8,13 @@
 #include <array>
 #include <memory>
 #include <span>
+#include <vector>
 
 namespace Weltall
 {
 	class FFieldSceneMesh;
 	class FVram;
+	class IDisplayHdAtlas;
 	class IDisplayPicture;
 	class IReplacedTexels;
 	class IScenePictures;
@@ -140,5 +142,17 @@ namespace Weltall
 
 		/** The whole pictures the player's texture packs hold; null while none are in use. */
 		virtual IScenePictures* Packs() = 0;
+
+		/**
+		 * An HD panels' atlas of Width x Height texels, white with Coverage (one byte a texel, rows down) in alpha; null where
+		 * the frontend draws no HD panel.
+		 */
+		virtual std::shared_ptr<IDisplayHdAtlas> MakeHdAtlas(int32 Width, int32 Height, std::vector<uint8> Coverage)
+		{
+			(void)Width;
+			(void)Height;
+			(void)Coverage;
+			return nullptr;
+		}
 	};
 }

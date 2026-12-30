@@ -3,6 +3,7 @@
 #include "Kit/Gpu/RenderPass.h"
 #include "Rendering/CrtRenderer.h"
 #include "Rendering/DrawListRenderer.h"
+#include "Rendering/HdPanelRenderer.h"
 #include "Rendering/MovieRenderer.h"
 #include "Rendering/MovieTextures.h"
 #include "Rendering/PicturePasses.h"
@@ -72,8 +73,9 @@ namespace Weltall::Sdl
 		Renderer->Vrams = FVramRenderer::Create(Device, Renderer->Common);
 		Renderer->Crt = FCrtRenderer::Create(Device, TargetFormat, Renderer->Common);
 		Renderer->TouchControls = FTouchControlsRenderer::Create(Device, TargetFormat);
+		Renderer->HdPanels = FHdPanelRenderer::Create(Device, TargetFormat, Renderer->Common.Clear());
 		if (!Renderer->DrawLists || !Renderer->Movies || !Renderer->Pictures || !Renderer->Passes || !Renderer->Vrams || !Renderer->Crt
-			|| !Renderer->TouchControls)
+			|| !Renderer->TouchControls || !Renderer->HdPanels)
 		{
 			return nullptr;
 		}
@@ -413,6 +415,25 @@ namespace Weltall::Sdl
 		Frame.Layers.push_back({std::move(Before), [this, Rows, Latest = Buffers.Texture(Buffers.Shown)](const SdlKit::FRenderPass& Pass)
 		{
 			Passes->Copy(Pass, Latest, Rows, 0, 0);
+		}});
+	}
+	void FFrameRenderer::Ready(FReadying& Frame, const FDisplayHdPanel& Panel)
+	{
+		if (Panel.Scene == nullptr)
+		{
+			return;
+		}
+		const FDisplayRect Area = Frame.Place.Area.Rect;
+		auto Quads = std::make_shared<std::vector<FDisplayHdQuad>>();
+		Panel.Scene->Lay(static_cast<float>(Area.Width), static_cast<float>(Area.Height), *Quads);
+		FHdAtlasTexture* Atlas = static_cast<FHdAtlasTexture*>(Panel.Atlas.get());
+		if (Atlas != nullptr)
+		{
+			Atlas->Upload(Device, Frame.Copy);
+		}
+		Frame.Layers.push_back({nullptr, [this, Quads, Atlas, Area](const SdlKit::FRenderPass& Pass)
+		{
+			HdPanels->Draw(Pass, *Quads, static_cast<float>(Area.X), static_cast<float>(Area.Y), Atlas);
 		}});
 	}
 }

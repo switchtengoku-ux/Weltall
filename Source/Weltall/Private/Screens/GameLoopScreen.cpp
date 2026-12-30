@@ -63,6 +63,10 @@ Weltall::TResult<TSharedRef<FGameLoopScreen>> FGameLoopScreen::EnterField(const 
 
 FGameLoopScreen::FGameLoopScreen(Weltall::FGameRunSetup Setup) : Game(MoveTemp(Setup), *this), Display(MakeUnique<FDisplay>())
 {
+	if (std::optional<Weltall::FError> Error = Display->Game.UseHdFont(PackagedContent()))
+	{
+		UE_LOG(LogWeltall, Log, TEXT("HD panels draw no text: %s"), UTF8_TO_TCHAR(Error->Message.c_str()));
+	}
 }
 
 FGameLoopScreen::~FGameLoopScreen() = default;

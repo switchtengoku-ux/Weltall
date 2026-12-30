@@ -8,6 +8,7 @@
 #include "Rendering/FieldPictureRendering.h"
 #include "Rendering/FieldSceneRendering.h"
 #include "Rendering/GameDisplayDevice.h"
+#include "Rendering/HdPanelRendering.h"
 #include "Rendering/MovieRendering.h"
 #include "Rendering/ScreenBlurRendering.h"
 
@@ -122,6 +123,17 @@ namespace
 			AddFieldSceneOverlayPasses(Target.GraphBuilder, SceneMeshOf(*Scene.Mesh), VramTextureOf(*Scene.Vram), *Scene.Draw, Into, Rows);
 		});
 		CopyArea(Target, Latest, Rows);
+	}
+
+	void AddLayer(const FLayerTarget& Target, const Weltall::FDisplayHdPanel& Panel)
+	{
+		if (Panel.Scene == nullptr)
+		{
+			return;
+		}
+		std::vector<Weltall::FDisplayHdQuad> Quads;
+		Panel.Scene->Lay(static_cast<float>(Target.Area.Width()), static_cast<float>(Target.Area.Height()), Quads);
+		AddHdPanelPass(Target.GraphBuilder, Target.Output, Target.Area.Min, Quads, Panel.Atlas.get());
 	}
 }
 

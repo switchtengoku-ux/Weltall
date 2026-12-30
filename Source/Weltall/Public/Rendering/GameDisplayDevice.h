@@ -65,6 +65,7 @@ public:
 	virtual std::shared_ptr<Weltall::IDisplayBuffers> MakeBuffers() override;
 	/** The texture mods' library, while it replaces textures. */
 	virtual Weltall::IScenePictures* Packs() override;
+	virtual std::shared_ptr<Weltall::IDisplayHdAtlas> MakeHdAtlas(int32 Width, int32 Height, std::vector<uint8> Coverage) override;
 };
 
 /** The VRAM, the movie picture and the scene's mesh of a display frame, made by FGameDisplayDevice. */

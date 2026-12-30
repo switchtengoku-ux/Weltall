@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Display/DisplayHdPanel.h"
 #include "Foundation/Types.h"
 #include "Presentation/DrawList.h"
 #include "Presentation/DrawListBatch.h"
@@ -147,7 +148,7 @@ namespace Weltall
 	};
 
 	using FDisplayLayer = std::variant<FDisplayListPart, std::shared_ptr<const FDisplayMovie>, FDisplayScene, FDisplayPicture, FDisplayBlurredPicture,
-		FDisplayTransition, FDisplayScreenWave, FDisplayTrails>;
+		FDisplayTransition, FDisplayScreenWave, FDisplayTrails, FDisplayHdPanel>;
 
 	/**
 	 * What the display shows of the game at a moment: its layers, each drawn over the ones before it, on black. A frame
