@@ -12,7 +12,7 @@ namespace Weltall
 	namespace
 	{
 		/** The letters a pack's name takes on its row beside its value, and on its help's first line. */
-		constexpr int32 PackLetters = 30;
+		constexpr int32 PackLetters = 27;
 		constexpr int32 HelpLetters = 30;
 	}
 

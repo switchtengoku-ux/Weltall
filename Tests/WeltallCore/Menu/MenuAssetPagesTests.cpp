@@ -85,7 +85,9 @@ TEST_CASE("Asset page words fit the game's font and menu strips", "[Menu][Assets
 	{
 		for (int32 State = 0; State <= static_cast<int32>(EAssetExportState::Unavailable); ++State)
 		{
-			for (const auto& Row : AssetSettingsRows({}, {static_cast<EAssetExportState>(State), EAssetExportKind::Music, 99, 100, 1}))
+			// With a pack whose name is longer than its row has room for.
+			const std::vector<std::string> Packs{"Perfect ART Works-texture-replacements-extra-long"};
+			for (const auto& Row : AssetSettingsRows({}, {static_cast<EAssetExportState>(State), EAssetExportKind::Music, 99, 100, 1}, Packs))
 			{
 				INFO(Row.Label);
 				CHECK(Testing::WordsWidth(Font, Row.Label) + 8 + Testing::WordsWidth(Font, Row.Value) <= 256);
