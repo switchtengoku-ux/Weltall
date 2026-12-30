@@ -43,10 +43,12 @@ namespace Weltall
 		Arc.bDimmed = false;
 		Arc.bDimmedApplied = false;
 		Flags[MenuFlag::Commands] = 1;
+		bRevealingCommands = true;
 		for (int32 Step = 1; Step <= Steps; ++Step)
 		{
 			if (Step != Steps)
 			{
+				CommandsRevealed = Step;
 				Arc.Orbs.clear();
 				for (int32 Orb = 0; Orb < Step; ++Orb)
 				{
@@ -63,6 +65,7 @@ namespace Weltall
 				co_await this->Frame();
 			}
 		}
+		bRevealingCommands = false;
 	}
 
 	void FMenuModule::DrawCommands(std::span<const FMenuArcCommand> Commands, int32 Selected, int32 Place)

@@ -119,32 +119,100 @@ namespace Weltall
 			return {Frame.X + Frame.Width * X, Frame.Y + Frame.Height * Y, Frame.Width * Width, Frame.Height * Height};
 		}
 
+		/** Where the scene's two lists stood before a part was drawn, to move that part as a whole afterwards (Move). */
+		struct FMark
+		{
+			std::size_t Back = 0;
+			std::size_t Front = 0;
+		};
+
+		FMark MarkOf(const FMenuHdScene& Scene)
+		{
+			return {Scene.Back.size(), Scene.Front.size()};
+		}
+
+		/** The quads drawn since Mark moved by Dx, Dy and faded to Kept, premultiplied. */
+		void Move(FMenuHdScene& Scene, const FMark& Mark, float Dx, float Dy, float Kept)
+		{
+			Kept = std::clamp(Kept, 0.0f, 1.0f);
+			const auto Apply = [&](std::vector<FDisplayHdQuad>& Quads, std::size_t From)
+			{
+				for (std::size_t Index = From; Index < Quads.size(); ++Index)
+				{
+					FDisplayHdQuad& Quad = Quads[Index];
+					Quad.Rect[0] += Dx;
+					Quad.Rect[2] += Dx;
+					Quad.Rect[1] += Dy;
+					Quad.Rect[3] += Dy;
+					if (Kept < 1.0f)
+					{
+						for (std::array<float, 4>* Color : {&Quad.Color0, &Quad.Color1, &Quad.BorderColor})
+						{
+							for (float& Channel : *Color)
+							{
+								Channel *= Kept;
+							}
+						}
+					}
+				}
+			};
+			Apply(Scene.Back, Mark.Back);
+			Apply(Scene.Front, Mark.Front);
+		}
+
+		/** Slow at both ends. */
+		float Smooth(float Value)
+		{
+			Value = std::clamp(Value, 0.0f, 1.0f);
+			return Value * Value * (3.0f - 2.0f * Value);
+		}
+
 		float Fraction(uint32 Value, uint32 Maximum)
 		{
 			return Maximum == 0 ? 0.0f : std::clamp(static_cast<float>(Value) / static_cast<float>(Maximum), 0.0f, 1.0f);
 		}
 
-		void DrawCommands(const FMenuRootView& Root, const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Zone)
+		void DrawCommands(const FMenuRootView& Root, const FMenuHdMotion& Motion, const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Zone)
 		{
 			const float Pitch = std::min(Zone.Height / (FMenuRootView::CommandCount + 0.9f), Draw.Px(76.0f));
 			const float Padding = Pitch * 0.45f;
 			const FDisplayHdRect Panel{Zone.X, Zone.Y, std::min(Zone.Width, Draw.Px(300.0f)), Pitch * FMenuRootView::CommandCount + Padding * 2.0f};
+			const FMark Whole = MarkOf(Scene);
+			const FMark Box = MarkOf(Scene);
 			Draw.Panel(Scene.Back, Panel);
+			// The panel comes in with the first command, sliding a little from the left.
+			const float PanelIn = Smooth(Motion.Commands);
+			Move(Scene, Box, -Draw.Px(24.0f) * (1.0f - PanelIn), 0.0f, PanelIn);
 			const FColor Text = Rgb(Theme::Text);
+			// The band glides between two commands; the faint lines keep off the command it is nearest.
+			const float Band = Motion.Band < 0.0f ? static_cast<float>(Root.Command) : Motion.Band;
+			const int32 Nearest = static_cast<int32>(std::lround(Band));
+			const float BandIn = std::clamp(Motion.Commands - static_cast<float>(Nearest), 0.0f, 1.0f);
+			if (BandIn > 0.0f)
+			{
+				const FMark Chosen = MarkOf(Scene);
+				const float Top = Panel.Y + Padding + Pitch * (static_cast<float>(FMenuRootView::CommandCount - 1) - Band);
+				const FDisplayHdRect Bar{Panel.X + Draw.Px(12.0f), Top + Pitch * 0.1f, Panel.Width - Draw.Px(18.0f), Pitch * 0.8f};
+				Draw.Box(Scene.Back, Bar, Rgb(Theme::Selection), Rgb(Theme::SelectionDark), Rgb(Theme::Brass, 0.9f), Draw.Px(1.5f), Draw.Px(4.0f), true);
+				// The pointer sways a little, as the game's red pointer does.
+				const float Height = Pitch * 0.5f;
+				const float Sway = Draw.Px(3.0f) * std::sin(Motion.Seconds * 4.2f);
+				Draw.Shape(Scene.Front, EDisplayHdShape::Pointer, {Panel.X - Height * 0.55f + Sway, Top + (Pitch - Height) * 0.5f, Height * 0.9f, Height},
+					Rgb(Theme::Cursor));
+				Move(Scene, Chosen, 0.0f, 0.0f, BandIn);
+			}
 			for (int32 Row = 0; Row < FMenuRootView::CommandCount; ++Row)
 			{
-				// Options at the top, Exit at the bottom.
+				// Options at the top, Exit at the bottom: revealed from Exit up, each sliding in from the left.
 				const int32 Command = FMenuRootView::CommandCount - 1 - Row;
-				const float Top = Panel.Y + Padding + Pitch * static_cast<float>(Row);
-				const bool bChosen = Command == Root.Command;
-				if (bChosen)
+				const float Shown = Smooth(Motion.Commands - static_cast<float>(Command));
+				if (Shown <= 0.0f)
 				{
-					const FDisplayHdRect Band{Panel.X + Draw.Px(12.0f), Top + Pitch * 0.1f, Panel.Width - Draw.Px(18.0f), Pitch * 0.8f};
-					Draw.Box(Scene.Back, Band, Rgb(Theme::Selection), Rgb(Theme::SelectionDark), Rgb(Theme::Brass, 0.9f), Draw.Px(1.5f), Draw.Px(4.0f), true);
-					const float Height = Pitch * 0.5f;
-					Draw.Shape(Scene.Front, EDisplayHdShape::Pointer, {Panel.X - Height * 0.55f, Top + (Pitch - Height) * 0.5f, Height * 0.9f, Height}, Rgb(Theme::Cursor));
+					continue;
 				}
-				else if (Row > 0 && Command + 1 != Root.Command)
+				const FMark Line = MarkOf(Scene);
+				const float Top = Panel.Y + Padding + Pitch * static_cast<float>(Row);
+				if (Command != Nearest && Row > 0 && Command + 1 != Nearest)
 				{
 					// A faint line between two commands neither of which is chosen.
 					Draw.Box(Scene.Back, {Panel.X + Draw.Px(40.0f), Top, Panel.Width - Draw.Px(70.0f), std::max(1.0f, Draw.Px(1.0f))}, Rgb(Theme::Edge, 0.22f),
@@ -157,7 +225,9 @@ namespace Weltall
 					Rgb(Theme::Brass, bShaded ? 0.4f : 1.0f));
 				Draw.Text(WordFace, 34.0f, Panel.X + Draw.Px(68.0f), Middle + Draw.Px(11.0f), EAlign::Left, MenuHdCommandLabel(Command, Root.bFrench),
 					bShaded ? Rgb(Theme::Text, 0.45f) : Text);
+				Move(Scene, Line, -Draw.Px(18.0f) * (1.0f - Shown), 0.0f, Shown);
 			}
+			Move(Scene, Whole, 0.0f, 0.0f, Motion.Fade);
 		}
 
 		void DrawGauge(const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Track, float Filled, uint32 Color)
@@ -171,8 +241,8 @@ namespace Weltall
 			}
 		}
 
-		void DrawMember(const FMenuRootView& Root, const FMenuRootView::FMember& Member, const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Card,
-			std::optional<FDisplayHdRect>& Portrait)
+		void DrawMember(const FMenuRootView& Root, const FMenuRootView::FMember& Member, float Filling, const FSceneDrawing& Draw, FMenuHdScene& Scene,
+			const FDisplayHdRect& Card, std::optional<FDisplayHdRect>& Portrait)
 		{
 			Draw.Panel(Scene.Back, Card);
 			const float Pad = Draw.Px(12.0f);
@@ -208,7 +278,7 @@ namespace Weltall
 				Draw.Text(NumberFace, Theme::Secondary * 0.8f, Column, Baseline, EAlign::Left, Line.Name, Label);
 				Draw.Text(NumberFace, Theme::Secondary, GaugeRight, Baseline, EAlign::Right, std::to_string(Line.Value) + " / " + std::to_string(Line.Maximum), Text);
 				const float GaugeHeight = Draw.Px(11.0f);
-				DrawGauge(Draw, Scene, {Column, Baseline + Draw.Px(8.0f), GaugeRight - Column, GaugeHeight}, Fraction(Line.Value, Line.Maximum), Line.Color);
+				DrawGauge(Draw, Scene, {Column, Baseline + Draw.Px(8.0f), GaugeRight - Column, GaugeHeight}, Fraction(Line.Value, Line.Maximum) * Filling, Line.Color);
 			}
 
 			// The EXP to the next level, behind a thin brass line.
@@ -284,7 +354,7 @@ namespace Weltall
 		return std::string(Text, 9);
 	}
 
-	void BuildMenuHdScene(const FMenuRootView& Root, const FHdFont& Font, float Width, float Height, FMenuHdScene& Scene)
+	void BuildMenuHdScene(const FMenuRootView& Root, const FMenuHdMotion& Motion, const FHdFont& Font, float Width, float Height, FMenuHdScene& Scene)
 	{
 		Scene.Back.clear();
 		Scene.Front.clear();
@@ -298,7 +368,7 @@ namespace Weltall
 		const FDisplayHdRect Frame{(Width - ZoneWidth) * 0.5f + ZoneWidth * 0.03f, Height * 0.03f, ZoneWidth * 0.94f, Height * 0.94f};
 		const FSceneDrawing Draw(Font, Height / 1080.0f, Scene);
 
-		DrawCommands(Root, Draw, Scene, InFrame(Frame, 0.0f, 0.04f, 0.19f, 0.89f));
+		DrawCommands(Root, Motion, Draw, Scene, InFrame(Frame, 0.0f, 0.04f, 0.19f, 0.89f));
 		const FDisplayHdRect Party = InFrame(Frame, 0.66f, 0.04f, 0.34f, 0.7f);
 		const float Gap = Draw.Px(16.0f);
 		const float CardHeight = std::min((Party.Height - 2.0f * Gap) / 3.0f, Draw.Px(190.0f));
@@ -310,10 +380,31 @@ namespace Weltall
 			{
 				continue;
 			}
+			// The panel slides in from past the right edge as the game's does, its gauges filling as it comes.
+			const float In = std::clamp(Motion.PanelsIn[static_cast<std::size_t>(Slot)], 0.0f, 1.0f);
+			if (In <= 0.0f)
+			{
+				continue;
+			}
 			const FDisplayHdRect Card{Party.X + Party.Width - CardWidth, Party.Y + (CardHeight + Gap) * static_cast<float>(Slot), CardWidth, CardHeight};
-			DrawMember(Root, Member, Draw, Scene, Card, Scene.Portraits[static_cast<std::size_t>(Slot)]);
+			const float Dx = (Width - Card.X) * (1.0f - In);
+			const FMark Mark = MarkOf(Scene);
+			std::optional<FDisplayHdRect>& Portrait = Scene.Portraits[static_cast<std::size_t>(Slot)];
+			DrawMember(Root, Member, Smooth(In), Draw, Scene, Card, Portrait);
+			Move(Scene, Mark, Dx, 0.0f, 1.0f);
+			if (Portrait)
+			{
+				Portrait->X += Dx;
+			}
 		}
-		DrawResources(Root, Draw, Scene, InFrame(Frame, 0.73f, 0.78f, 0.27f, 0.2f));
+		// The gold and time rise a little into place as they come.
+		const float Resources = Smooth(Motion.Resources) * std::clamp(Motion.Fade, 0.0f, 1.0f);
+		if (Resources > 0.0f)
+		{
+			const FMark Mark = MarkOf(Scene);
+			DrawResources(Root, Draw, Scene, InFrame(Frame, 0.73f, 0.78f, 0.27f, 0.2f));
+			Move(Scene, Mark, 0.0f, Draw.Px(16.0f) * (1.0f - Smooth(Motion.Resources)), Resources);
+		}
 	}
 
 	void FMenuHdRootScene::Lay(float Width, float Height, FDisplayHdLaid& Laid) const
@@ -324,7 +415,7 @@ namespace Weltall
 			return;
 		}
 		FMenuHdScene Scene;
-		BuildMenuHdScene(Root, *Font, Width, Height, Scene);
+		BuildMenuHdScene(Root, Motion, *Font, Width, Height, Scene);
 		Laid.Quads = std::move(Scene.Back);
 		Laid.UnderPictures = Laid.Quads.size();
 		Laid.Quads.insert(Laid.Quads.end(), Scene.Front.begin(), Scene.Front.end());

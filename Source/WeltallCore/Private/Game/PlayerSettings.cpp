@@ -330,6 +330,7 @@ namespace Weltall
 			Visitor.Choice("field.gear_models", Field.GearModels, {"false", "outside_cutscenes", "true"});
 			Visitor.Choice("field.battle_flashes", Field.BattleFlashes, {"original", "softer", "off"});
 			Visitor.Flag("field.hd_menus", Field.bHdMenus);
+			Visitor.Flag("field.hd_menu_motion", Field.bHdMenuMotion);
 			Visitor.Choice("field.compass", Field.Compass, {"4:3", "16:9", "21:9", "screen", "off"});
 
 			Visitor.Level("sound.master_volume", Settings.Volumes.Master, 0, FSoundVolumes::Full);

@@ -78,6 +78,8 @@ namespace Weltall
 		void StartSlide(int32 FromX, int32 FromY, int32 ToX, int32 ToY, int32 Steps, int32 Slot);
 		void StepSlide(int32 Slot);
 		void DrawPartyPanel(int32 Slot, uint8 Character);
+		/** How far Slot's panel stands in, as DrawPartyPanel places it: 0 out at its entry, 1 in its place. */
+		float PartyPanelIn(int32 Slot) const;
 		void DrawDigits(std::vector<FMenuPrimitive>& Digits, uint32 Value, int32 First, int32 Count, int32 X, int32 Y, bool bPacked);
 		void AddPartyPanels();
 		void ShowGold();

@@ -336,6 +336,9 @@ namespace Weltall
 		int32 DrawnSubCommand = 0xFF;
 		int32 SubCommandCount = 0;
 		FMenuArc Arc;
+		/** The orbs RevealCommands has drawn so far, and whether it still reveals them: what a display that draws the arc anew follows. */
+		int32 CommandsRevealed = 0;
+		bool bRevealingCommands = false;
 		FMenuArc SubArc;
 		std::vector<FMenuPrimitive> Pointer;
 		FMenuPrimitive SelectionMode;

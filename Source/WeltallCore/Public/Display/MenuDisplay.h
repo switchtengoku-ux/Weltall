@@ -9,6 +9,7 @@
 #include "Foundation/Result.h"
 #include "Menu/MenuButtonIcons.h"
 #include "Menu/MenuDrawing.h"
+#include "Menu/MenuHdScene.h"
 #include "Menu/MenuPrimitive.h"
 #include "Scene/FieldSceneDraw.h"
 
@@ -64,6 +65,12 @@ namespace Weltall
 
 		/** The menu's frames the HD first screen waits for a portrait the game does not draw before it shows without it. */
 		static constexpr uint32 HdWaitFrames = 30;
+		/** The menu's frames the gold and time take to fade in, and the cursor's band to glide to a command. */
+		static constexpr float HdFadeFrames = 8.0f;
+		static constexpr float HdBandFrames = 5.0f;
+
+		/** Where the first screen's parts stand Alpha of the way from the frame before the latest to the latest (it has a frame). */
+		WELTALLCORE_API FMenuHdMotion HdMotion(float Alpha) const;
 
 		/** Whether it has a frame to show. */
 		bool HasFrame() const { return Latest >= 0; }
@@ -80,10 +87,13 @@ namespace Weltall
 	private:
 		/** The gear shop's gear in the frame kept at Next: its drawing evaluated, the mesh made again when its models change. */
 		/**
-		 * The first screen of Shown in HD over Frame, once the game draws every member's portrait and until it closes: List's
-		 * backdrop and portraits taken apart, the rest of it left out.
+		 * The latest frame's first screen in HD over Frame, List's backdrop and portraits taken apart, the rest of it left out.
+		 * Moving with the game's (FFieldRenderOptions::bHdMenuMotion), Alpha of the way from the frame before; else still, once the
+		 * game draws every member's portrait and until it closes.
 		 */
-		void AddHdRoot(const FMenuFrame& Shown, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame);
+		void AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame);
+		/** The command the cursor's band stands on, Since frames after it set out for BandTo. */
+		float BandAt(float Since) const;
 		std::optional<FError> FollowGear(const FGearShopModel& Model, const FMenuFrame& Snapshot, const FFieldRenderOptions& Options, std::size_t Next);
 
 		IDisplayDevice& Device;
@@ -97,6 +107,13 @@ namespace Weltall
 		uint32 RootSince = 0;
 		/** Every portrait has been there, for the first screen shown since RootSince: it shows from then. */
 		bool bRootReady = false;
+		/** The cursor's band glides from BandFrom to BandTo's command from the menu's frame BandSince. */
+		float BandFrom = 0.0f;
+		int32 BandTo = 0;
+		uint32 BandSince = 0;
+		/** The gold and time shown since the menu's frame ResourcesSince, as the latest frame had them. */
+		uint32 ResourcesSince = 0;
+		bool bResourcesWere = false;
 		FMenuDrawBuilder Builder;
 		/** The player's button icons: the menus' sheet they swap the game's own symbols from, the port's pictures and their VRAM on the GPU. */
 		bool bJapaneseCommands = false;

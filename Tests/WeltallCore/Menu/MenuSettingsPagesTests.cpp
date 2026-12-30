@@ -528,9 +528,16 @@ TEST_CASE("The options' choices wrap, and their numbers step within their ranges
 	CHECK(Settings.Field.bHdMenus);
 	CHECK(FSettingsPages::Row(ESettingsPage::Display, 17, Settings).Value == Text::On);
 
-	// In the background the game stops and is silent, unless set otherwise.
+	// The HD menu's motion: on, then off.
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, 18, Settings).Label == Text::Display::HdMenuMotion.Label);
 	CHECK(FSettingsPages::Row(ESettingsPage::Display, 18, Settings).Value == Text::On);
 	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, 18, 1, Settings, bCustomPicked));
+	CHECK_FALSE(Settings.Field.bHdMenuMotion);
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, 18, Settings).Value == Text::Off);
+
+	// In the background the game stops and is silent, unless set otherwise.
+	CHECK(FSettingsPages::Row(ESettingsPage::Display, 19, Settings).Value == Text::On);
+	REQUIRE(FSettingsPages::Step(ESettingsPage::Display, 19, 1, Settings, bCustomPicked));
 	CHECK_FALSE(Settings.Display.bPauseInBackground);
 	CHECK(FSettingsPages::Row(ESettingsPage::Sound, SoundRow::InBackground, Settings).Value == Text::Off);
 	REQUIRE(FSettingsPages::Step(ESettingsPage::Sound, SoundRow::InBackground, 1, Settings, bCustomPicked));

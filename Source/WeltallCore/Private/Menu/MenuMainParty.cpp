@@ -3,6 +3,8 @@
 #include "Foundation/LittleEndian.h"
 #include "Menu/MenuMain.h"
 
+#include <algorithm>
+
 namespace Weltall
 {
 	namespace
@@ -202,6 +204,15 @@ namespace Weltall
 			Resources.Sheet().Draw(Frame, X + (bPacked ? Placed : Digit) * DigitWidth, Y, FullScale, Digits);
 			++Placed;
 		}
+	}
+
+	float FMenuMain::PartyPanelIn(int32 Slot) const
+	{
+		const FMenuSlide& Slide = Slides[static_cast<std::size_t>(Slot)];
+		const int32 X = Whole(Slide.MovedX) + Slide.FromX;
+		const int32 Entry = PanelEntries[static_cast<std::size_t>(Slot)][0];
+		const int32 Place = PanelPlaces[static_cast<std::size_t>(Slot)][0];
+		return std::clamp(static_cast<float>(Entry - X) / static_cast<float>(Entry - Place), 0.0f, 1.0f);
 	}
 
 	void FMenuMain::DrawPartyPanel(int32 Slot, uint8 Character)

@@ -107,6 +107,8 @@ namespace Weltall::MenuTexts
 			{"Reduced", "Слабее"},
 			{"HD menus", "HD-меню"},
 			{"Redraws the menu's first screen sharp at your resolution.", "Перерисовывает первый экран меню чётко в вашем разрешении."},
+			{"HD menu motion", "Анимация HD-меню"},
+			{"The HD menu slides in and out with the game's, its cursor gliding.", "HD-меню появляется и уходит вместе с игровым, курсор скользит плавно."},
 			{"Pause in background", "Пауза в фоне"},
 			{"Pauses the game while you're in another window.", "Ставит игру на паузу, пока вы в другом окне."},
 			{"Weight units", "Единицы веса"},

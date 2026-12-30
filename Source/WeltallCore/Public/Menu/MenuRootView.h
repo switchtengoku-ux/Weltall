@@ -42,6 +42,12 @@ namespace Weltall
 		bool bOpening = false;
 		/** The menu closes from the screen: its panels going out, as the game draws them, until it ends. */
 		bool bClosing = false;
+		/** The commands revealed as the menu opens, from Exit up: all of them once it has. */
+		int32 CommandsShown = CommandCount;
+		/** How far each slot's panel stands in, as it slides: 0 out to the right, 1 in its place. */
+		std::array<float, 3> PanelsIn{1.0f, 1.0f, 1.0f};
+		/** The gold and the play time are shown: the panels are in. */
+		bool bResourcesShown = true;
 		/** The command under the cursor, 0 (Exit) to 7 (Options). */
 		int32 Command = 0;
 		/** Gear can be chosen: a member has a gear. */

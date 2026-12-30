@@ -22,6 +22,13 @@ namespace Weltall
 			return;
 		}
 		const FGameState& Game = *Services.Game;
+		Root.CommandsShown = bOpening && bRevealingCommands ? CommandsRevealed : FMenuRootView::CommandCount;
+		for (int32 Slot = 0; Slot < 3; ++Slot)
+		{
+			// Still revealing the arc, the panels have not set out: their slides stand as they were left.
+			Root.PanelsIn[static_cast<std::size_t>(Slot)] = bOpening && bRevealingCommands ? 0.0f : PartyPanelIn(Slot);
+		}
+		Root.bResourcesShown = Flags[MenuFlag::Gold] != 0;
 		Root.Command = Command;
 		Root.bGearCommand = MembersWithGears != 0;
 		Root.bFrench = Resources.IsFrench();

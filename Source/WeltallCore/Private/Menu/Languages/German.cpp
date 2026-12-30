@@ -108,6 +108,8 @@ namespace Weltall::MenuTexts
 			{"Reduced", "Reduziert"},
 			{"HD menus", "HD-Menüs"},
 			{"Redraws the menu's first screen sharp at your resolution.", "Zeichnet den ersten Menübildschirm scharf in deiner Auflösung."},
+			{"HD menu motion", "HD-Menü-Animationen"},
+			{"The HD menu slides in and out with the game's, its cursor gliding.", "Das HD-Menü gleitet mit dem des Spiels herein und hinaus, sein Cursor gleitet mit."},
 			{"Pause in background", "Pause im Hintergrund"},
 			{"Pauses the game while you're in another window.", "Pausiert das Spiel, während du in einem anderen Fenster bist."},
 			{"Weight units", "Gewichtseinheit"},

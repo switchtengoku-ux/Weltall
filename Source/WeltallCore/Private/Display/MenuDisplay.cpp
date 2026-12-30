@@ -12,6 +12,7 @@
 #include "Menu/MenuStoreHint.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace Weltall
 {
@@ -57,6 +58,26 @@ namespace Weltall
 		{
 			RootSince = Snapshot.Number;
 			bRootReady = false;
+			BandFrom = static_cast<float>(Snapshot.Root.Command);
+			BandTo = Snapshot.Root.Command;
+			BandSince = Snapshot.Number;
+			bResourcesWere = false;
+		}
+		if (Snapshot.Root.bShown)
+		{
+			if (Snapshot.Root.Command != BandTo)
+			{
+				// Across the arc's ends the band goes at once, as the cursor wraps.
+				const bool bWraps = std::abs(Snapshot.Root.Command - BandTo) == FMenuRootView::CommandCount - 1;
+				BandFrom = bWraps ? static_cast<float>(Snapshot.Root.Command) : BandAt(static_cast<float>(Snapshot.Number - BandSince));
+				BandTo = Snapshot.Root.Command;
+				BandSince = Snapshot.Number;
+			}
+			if (Snapshot.Root.bResourcesShown && !bResourcesWere)
+			{
+				ResourcesSince = Snapshot.Number;
+			}
+			bResourcesWere = Snapshot.Root.bResourcesShown;
 		}
 		FMenuFrame& Kept = Frames[static_cast<std::size_t>(Next)];
 		Kept.Primitives.assign(Snapshot.Primitives.begin(), Snapshot.Primitives.end());
@@ -147,7 +168,7 @@ namespace Weltall
 		}
 		if (ShowsHdRoot(Options, Hd))
 		{
-			AddHdRoot(Frames[Now], *List, Hd, Frame);
+			AddHdRoot(Options, Alpha, *List, Hd, Frame);
 			return;
 		}
 		Frame.Layers.emplace_back(FDisplayListPart(List));
@@ -158,8 +179,48 @@ namespace Weltall
 		return Options.bHdMenus && Latest >= 0 && Frames[static_cast<std::size_t>(Latest)].Root.bShown && !bGearScene && Hd.Font() != nullptr;
 	}
 
-	void FMenuDisplay::AddHdRoot(const FMenuFrame& Shown, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame)
+	float FMenuDisplay::BandAt(float Since) const
 	{
+		// Out a little past the command and back, as it settles.
+		const float Time = std::clamp(Since / HdBandFrames, 0.0f, 1.0f) - 1.0f;
+		constexpr float Overshoot = 1.2f;
+		const float Eased = 1.0f + (Overshoot + 1.0f) * Time * Time * Time + Overshoot * Time * Time;
+		return BandFrom + (static_cast<float>(BandTo) - BandFrom) * Eased;
+	}
+
+	FMenuHdMotion FMenuDisplay::HdMotion(float Alpha) const
+	{
+		const FMenuFrame& Shown = Frames[static_cast<std::size_t>(Latest)];
+		const FMenuRootView& Root = Shown.Root;
+		const FMenuFrame& Before = Frames[static_cast<std::size_t>(1 - Latest)];
+		// Between the frame before and the latest, as the rest of the menu is drawn; afresh, the latest as it stands.
+		const FMenuRootView& From = bPrevious && Before.Root.bShown ? Before.Root : Root;
+		const auto Between = [Alpha](float A, float B) { return A + (B - A) * std::clamp(Alpha, 0.0f, 1.0f); };
+		FMenuHdMotion Motion;
+		Motion.Commands = Between(static_cast<float>(From.CommandsShown), static_cast<float>(Root.CommandsShown));
+		float Widest = 0.0f;
+		bool bMembers = false;
+		for (std::size_t Slot = 0; Slot < Motion.PanelsIn.size(); ++Slot)
+		{
+			Motion.PanelsIn[Slot] = Between(From.PanelsIn[Slot], Root.PanelsIn[Slot]);
+			if (Root.Members[Slot].Character != FMenuRootView::NoMember)
+			{
+				Widest = std::max(Widest, Motion.PanelsIn[Slot]);
+				bMembers = true;
+			}
+		}
+		const float Elapsed = static_cast<float>(Shown.Number) - 1.0f + Alpha;
+		Motion.Resources = Root.bResourcesShown ? std::clamp((Elapsed - static_cast<float>(ResourcesSince) + 1.0f) / HdFadeFrames, 0.0f, 1.0f) : 0.0f;
+		// Closing, the commands, gold and time go as the panels do.
+		Motion.Fade = Root.bClosing && bMembers ? Widest : 1.0f;
+		Motion.Band = BandAt(Elapsed - static_cast<float>(BandSince) + 1.0f);
+		Motion.Seconds = std::max(0.0f, Elapsed - static_cast<float>(RootSince)) / 60.0f;
+		return Motion;
+	}
+
+	void FMenuDisplay::AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame)
+	{
+		const FMenuFrame& Shown = Frames[static_cast<std::size_t>(Latest)];
 		const FMenuRootView& Root = Shown.Root;
 		// Each member's portrait as the game draws it now.
 		std::array<std::vector<FDrawPrimitive>, 3> Portraits;
@@ -199,17 +260,26 @@ namespace Weltall
 			}
 		}
 		Frame.Layers.emplace_back(FDisplayListPart(Backdrop));
-		// It shows once every portrait is there, all of it at once; a portrait the game never draws holds it back a while only.
-		// Closing, it goes at once, the game's own menu left out until it ends.
-		if (!bRootReady && (bComplete || Shown.Number - RootSince >= HdWaitFrames))
+		FMenuHdMotion Motion;
+		if (Options.bHdMenuMotion)
 		{
-			bRootReady = true;
+			// It moves as the game's does, from the opening's first frame to the closing's last: a panel comes in with its portrait.
+			Motion = HdMotion(Alpha);
 		}
-		if (!bRootReady || Root.bClosing)
+		else
 		{
-			return;
+			// Still, it shows once every portrait is there, all of it at once; a portrait the game never draws holds it back a while
+			// only. Closing, it goes at once, the game's own menu left out until it ends.
+			if (!bRootReady && (bComplete || Shown.Number - RootSince >= HdWaitFrames))
+			{
+				bRootReady = true;
+			}
+			if (!bRootReady || Root.bClosing)
+			{
+				return;
+			}
 		}
-		FDisplayHdPanel Panel{std::make_shared<FMenuHdRootScene>(Root, Hd.SharedFont()), Hd.Atlas(), {}};
+		FDisplayHdPanel Panel{std::make_shared<FMenuHdRootScene>(Root, Hd.SharedFont(), 1.0f, Motion), Hd.Atlas(), {}};
 		for (std::vector<FDrawPrimitive>& Pieces : Portraits)
 		{
 			const std::shared_ptr<FDisplayList> Portrait = Lists.Take();

@@ -250,3 +250,58 @@ TEST_CASE("The Normal Menu shows its first screen to an HD display as it opens a
 	CHECK(Menu.Menu().Snapshot().Root.bClosing);
 	CHECK_FALSE(Menu.Menu().Snapshot().Root.bOpening);
 }
+
+TEST_CASE("The HD first screen places its parts where its motion has them", "[Menu]")
+{
+	const FHdFont Font = SmallFont();
+	FMenuRootView Root = FullParty();
+	Root.Command = 3;
+	FMenuHdScene Still;
+	BuildMenuHdScene(Root, Font, 1920.0f, 1080.0f, Still);
+	REQUIRE(Still.Portraits[0].has_value());
+
+	// A panel half in stands right of its place, its portrait with it; one not set out is left out.
+	FMenuHdMotion Motion;
+	Motion.PanelsIn = {0.5f, 0.0f, 1.0f};
+	FMenuHdScene Moving;
+	BuildMenuHdScene(Root, Motion, Font, 1920.0f, 1080.0f, Moving);
+	REQUIRE(Moving.Portraits[0].has_value());
+	CHECK(Moving.Portraits[0]->X > Still.Portraits[0]->X);
+	CHECK(Moving.Portraits[0]->Y == Still.Portraits[0]->Y);
+	CHECK_FALSE(Moving.Portraits[1].has_value());
+	CHECK(Moving.Portraits[2]->X == Still.Portraits[2]->X);
+
+	// The band halfway to the command below stands half a row lower.
+	const auto BandTop = [](const FMenuHdScene& Scene) -> std::optional<float>
+	{
+		for (const FDisplayHdQuad& Quad : Scene.Back)
+		{
+			if (Quad.Shape[3] == 1.0f)
+			{
+				return Quad.Rect[1];
+			}
+		}
+		return std::nullopt;
+	};
+	FMenuHdMotion Gliding;
+	Gliding.Band = 2.5f;
+	FMenuHdScene Between;
+	BuildMenuHdScene(Root, Gliding, Font, 1920.0f, 1080.0f, Between);
+	Root.Command = 2;
+	FMenuHdScene Below;
+	BuildMenuHdScene(Root, Font, 1920.0f, 1080.0f, Below);
+	REQUIRE(BandTop(Still).has_value());
+	REQUIRE(BandTop(Between).has_value());
+	REQUIRE(BandTop(Below).has_value());
+	CHECK(std::abs(*BandTop(Between) - (*BandTop(Still) + *BandTop(Below)) * 0.5f) < 0.5f);
+
+	// Nothing revealed yet: fewer quads than the whole screen, none of them a command's.
+	FMenuHdMotion Opening;
+	Opening.Commands = 0.0f;
+	Opening.PanelsIn = {0.0f, 0.0f, 0.0f};
+	Opening.Resources = 0.0f;
+	FMenuHdScene Empty;
+	BuildMenuHdScene(Root, Opening, Font, 1920.0f, 1080.0f, Empty);
+	CHECK(Empty.Front.empty());
+	CHECK(AllFinite(Empty.Back));
+}

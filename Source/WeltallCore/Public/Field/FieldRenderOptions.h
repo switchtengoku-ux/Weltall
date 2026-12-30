@@ -122,6 +122,8 @@ namespace Weltall
 		 * waits on its commands (FMenuHdRootScene); every other screen of the menu stays the game's own.
 		 */
 		bool bHdMenus = false;
+		/** The HD first screen moves as the game's does: its commands revealed, its panels sliding, its cursor gliding (FMenuHdMotion). */
+		bool bHdMenuMotion = true;
 		ECompassPlacement Compass = ECompassPlacement::Wide;
 
 		bool operator==(const FFieldRenderOptions&) const = default;

@@ -160,7 +160,7 @@ namespace Weltall
 		namespace Display
 		{
 			enum : int32 { UpdateFirst, FullScreen, WindowSize, FrameRate, WindowMouse, Aspect, IntegerScaling, Sorting, SceneryFilter, SpriteFilter, MovieFilter, Crt, AntiAliasing, Culling, Pilots, Gears, ChapterCards, TextSpeed,
-				AutoAdvance, BattleTextBoxes, BattleSpeed, BattleFlashes, HdMenus, BackgroundPause, WeightUnit, Compass, CardAnimation, GraphicsApi, Updates, UpdatesAtStart, Count };
+				AutoAdvance, BattleTextBoxes, BattleSpeed, BattleFlashes, HdMenus, HdMenuMotion, BackgroundPause, WeightUnit, Compass, CardAnimation, GraphicsApi, Updates, UpdatesAtStart, Count };
 
 			/**
 			 * The rows left out: the window's, the graphics API's and the updates' where the system offers nothing for them, the
@@ -426,6 +426,8 @@ namespace Weltall
 				return Shown(Text::Display::BattleFlashes, ChoiceName(Settings.Field.BattleFlashes, Text::Display::BattleFlashesValues));
 			case Display::HdMenus:
 				return Shown(Text::Display::HdMenus, OnOff(Settings.Field.bHdMenus));
+			case Display::HdMenuMotion:
+				return Shown(Text::Display::HdMenuMotion, OnOff(Settings.Field.bHdMenuMotion));
 			case Display::CardAnimation:
 				return Shown(Text::Display::CardAnimation, ChoiceName(Settings.CardAnimation, Text::Display::CardAnimationValues));
 			case Display::WeightUnit:
@@ -684,6 +686,9 @@ namespace Weltall
 				return StepChoice(Settings.Field.BattleFlashes, Direction, 3);
 			case Display::HdMenus:
 				Settings.Field.bHdMenus = !Settings.Field.bHdMenus;
+				return true;
+			case Display::HdMenuMotion:
+				Settings.Field.bHdMenuMotion = !Settings.Field.bHdMenuMotion;
 				return true;
 			case Display::CardAnimation:
 				return StepChoice(Settings.CardAnimation, Direction, static_cast<int32>(OptionsText::Display::CardAnimationValues.size()));
