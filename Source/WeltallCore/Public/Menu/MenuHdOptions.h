@@ -5,7 +5,9 @@
 #include "Foundation/Types.h"
 #include "Menu/MenuOptionsView.h"
 
+#include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,6 +27,10 @@ namespace Weltall
 
 	/** The rows the HD options screen shows at once, and the first of them for View: the game's seven and some around them. */
 	inline constexpr int32 MenuHdOptionsRows = 11;
+	/** The rows the game's options screen shows at once. */
+	inline constexpr int32 MenuGameOptionsRows = 7;
+	/** The rows the HD screen shows for View: the game's seven on a page of keys, whose pictures the game draws for those only. */
+	WELTALLCORE_API int32 MenuHdOptionsVisible(const FMenuOptionsView& View);
 	WELTALLCORE_API int32 MenuHdOptionsTop(const FMenuOptionsView& View);
 
 	/** Whether Font has every character the view shows, in the faces the scene draws it with. */
@@ -35,12 +41,15 @@ namespace Weltall
 
 	/**
 	 * The options screen in HD over a picture area Width x Height pixels: a header with the page's title and its place among
-	 * the pages, its rows in two columns with the cursor's band, a scroll bar, and the help of the cursor's row.
+	 * the pages, its rows in two columns with the cursor's band, a scroll bar, and the help of the cursor's row. Where the view
+	 * has a picture beside the help, Picture (if given) gets its place, at the help's left; on a page of keys, Cells gets
+	 * each of the game's seven rows' place for its pictures of keys.
 	 */
 	WELTALLCORE_API void BuildMenuHdOptions(const FMenuOptionsView& View, const FMenuHdOptionsMotion& Motion, const FHdFont& Font, float Width, float Height,
-		std::vector<FDisplayHdQuad>& Quads);
+		std::vector<FDisplayHdQuad>& Quads, std::optional<FDisplayHdRect>* Picture = nullptr,
+		std::array<std::optional<FDisplayHdRect>, MenuGameOptionsRows>* Cells = nullptr);
 
-	/** The options screen as an HD panel lays it out (FDisplayHdPanel), without pictures; Opacity fades it as it closes. */
+	/** The options screen as an HD panel lays it out (FDisplayHdPanel), the help's picture its one picture. */
 	class FMenuHdOptionsScene final : public IDisplayHdScene
 	{
 	public:

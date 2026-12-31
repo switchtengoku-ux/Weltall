@@ -10,10 +10,12 @@
 #include "Menu/MenuPlay.h"
 #include "Menu/MenuSettingsPages.h"
 #include "Support/GameDiscs.h"
+#include "Support/PressedKeys.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <cmath>
+#include <optional>
 #include <filesystem>
 #include <variant>
 
@@ -146,6 +148,37 @@ TEST_CASE("The HD options screen lays its page inside the output at any size, an
 	Hidden.bShown = false;
 	BuildMenuHdOptions(Hidden, {}, Font, 1920.0f, 1080.0f, Quads);
 	CHECK(Quads.empty());
+}
+
+TEST_CASE("The HD options screen gives the help's picture its place and draws a caret on a row being typed", "[Menu][Display]")
+{
+	FRealFont Real;
+	const FHdFont& Font = *Real.Hd.Font();
+	FMenuOptionsView View = Page(10, 3, 0);
+	std::vector<FDisplayHdQuad> Quads;
+	std::optional<FDisplayHdRect> Picture;
+	BuildMenuHdOptions(View, {}, Font, 1920.0f, 1080.0f, Quads, &Picture);
+	CHECK_FALSE(Picture.has_value());
+	View.bPicture = true;
+	BuildMenuHdOptions(View, {}, Font, 1920.0f, 1080.0f, Quads, &Picture);
+	REQUIRE(Picture.has_value());
+	CHECK(Picture->Width > 100.0f);
+	CHECK(Picture->Width == Catch::Approx(Picture->Height));
+	CHECK(Picture->Y > 1080.0f * 0.7f);
+	CHECK(Picture->Y + Picture->Height < 1080.0f);
+
+	// The caret blinks: shown, then not.
+	View = Page(10, 3, 0);
+	View.Rows[3].bTyping = true;
+	FMenuHdOptionsMotion Shown;
+	Shown.Seconds = 0.1f;
+	FMenuHdOptionsMotion Hidden;
+	Hidden.Seconds = 0.8f;
+	std::vector<FDisplayHdQuad> On;
+	std::vector<FDisplayHdQuad> Off;
+	BuildMenuHdOptions(View, Shown, Font, 1920.0f, 1080.0f, On);
+	BuildMenuHdOptions(View, Hidden, Font, 1920.0f, 1080.0f, Off);
+	CHECK(On.size() == Off.size() + 1);
 }
 
 TEST_CASE("The HD options screen leaves to the game a page with a letter its font does not have", "[Menu][Display]")
@@ -313,6 +346,19 @@ TEST_CASE("The menu's display draws the options screen in HD, the game's own pie
 	CHECK(View().Title != Title);
 	CHECK(View().Page == 1);
 
+	// Every page L1 and R1 turn (here no Controls page: the play has no keys), the saves' included, in HD.
+	for (int32 Page = 2; Page < View().Pages; ++Page)
+	{
+		Step(FPadState{FPadState::Bit(EPadButton::R1)});
+		for (int32 Frame = 0; Frame < 12; ++Frame)
+		{
+			Step({});
+		}
+		INFO("page " << Page << ": " << View().Title);
+		CHECK(View().Page == Page);
+		CHECK(Step({}).bPanel);
+	}
+
 	// The HD menus off: the game's own screen, its pieces there.
 	Options.bHdMenus = false;
 	CHECK_FALSE(Step({}).bPanel);
@@ -390,4 +436,102 @@ TEST_CASE("The menu's display leaves out the Normal Menu's gold, time and arc un
 	// The HD menus off, the game draws them there.
 	Options.bHdMenus = false;
 	CHECK(Step({}));
+}
+
+TEST_CASE("The menu's display draws the Controls page in HD, the game's pictures of keys in its rows", "[Display][Menu][Content]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	const auto Executable = ReadBootExecutable(*Disc);
+	REQUIRE(Executable);
+	FRealFont Real;
+	FKeptSettings Settings;
+	Testing::FPressedKeys Keys;
+	auto Play = FMenuPlay::NewGame(Disc->Image(), *Executable, 1, {EMenuMode::LoadGame, 0, false}, nullptr, &Settings, &Keys);
+	REQUIRE(Play);
+	FMenuPlay& Menu = **Play;
+	FMenuDisplay Display(Real.Device);
+	FFieldRenderOptions Options;
+	Options.bHdMenus = true;
+	FDisplayFrame Frame;
+	const auto Step = [&](FPadState Pad)
+	{
+		REQUIRE(Menu.Frame(Pad));
+		REQUIRE_FALSE(Display.Follow(Menu.Menu(), Options).has_value());
+		Frame = {};
+		Display.Capture(Options, nullptr, 1.0f, Real.Hd, Frame);
+	};
+	const auto Press = [&](EPadButton Button)
+	{
+		Step(FPadState{FPadState::Bit(Button)});
+		for (int32 Wait = 0; Wait < 12; ++Wait)
+		{
+			Step({});
+		}
+	};
+	for (int32 Wait = 0; Wait < 30; ++Wait)
+	{
+		Step({});
+	}
+	Press(EPadButton::Down);
+	Step(FPadState{FPadState::Bit(EPadButton::Cross)});
+	for (int32 Wait = 0; Wait < 40; ++Wait)
+	{
+		Step({});
+	}
+	// L1 twice from Display: past Modding to Controls.
+	Press(EPadButton::L1);
+	Press(EPadButton::L1);
+	const FMenuOptionsView& View = Menu.Menu().Snapshot().OptionsView;
+	REQUIRE(View.bShown);
+	REQUIRE(View.bCells);
+	CHECK(MenuHdOptionsVisible(View) == MenuGameOptionsRows);
+	const FDisplayHdPanel* Panel = nullptr;
+	bool bGameCells = false;
+	for (const FDisplayLayer& Layer : Frame.Layers)
+	{
+		if (const FDisplayHdPanel* Found = std::get_if<FDisplayHdPanel>(&Layer))
+		{
+			Panel = Found;
+		}
+		else if (const FDisplayListPart* Part = std::get_if<FDisplayListPart>(&Layer))
+		{
+			for (const FDrawPrimitive& Primitive : Part->List->Latest.Primitives)
+			{
+				bGameCells = bGameCells || (Primitive.BlendKey >= FMenuOptionsView::FirstKey && Primitive.BlendKey < FMenuOptionsView::KeyEnd);
+			}
+		}
+	}
+	REQUIRE(Panel != nullptr);
+	CHECK_FALSE(bGameCells);
+	// The help's picture, then the seven rows': the rows of keys have their pictures, all as wide.
+	REQUIRE(Panel->Pictures.size() == 1 + MenuGameOptionsRows);
+	int32 WithKeys = 0;
+	float Wide = 0.0f;
+	for (std::size_t Slot = 0; Slot < MenuGameOptionsRows; ++Slot)
+	{
+		const FDisplayHdPicture& Picture = Panel->Pictures[1 + Slot];
+		const int32 Row = View.Top + static_cast<int32>(Slot);
+		const bool bKeys = Row < static_cast<int32>(View.Rows.size()) && View.Rows[static_cast<std::size_t>(Row)].bCells;
+		INFO("slot " << Slot);
+		CHECK(Picture.List->Latest.Primitives.empty() == !bKeys);
+		if (bKeys)
+		{
+			++WithKeys;
+			CHECK(Picture.Bounds.Width > 0.0f);
+			if (Wide > 0.0f)
+			{
+				CHECK(Picture.Bounds.Width == Catch::Approx(Wide));
+			}
+			Wide = Picture.Bounds.Width;
+		}
+	}
+	CHECK(WithKeys >= 4);
+	// Laid out, each row of keys has its place.
+	FDisplayHdLaid Laid;
+	Panel->Scene->Lay(1920.0f, 1080.0f, Laid);
+	REQUIRE(Laid.Places.size() == 1 + MenuGameOptionsRows);
+	for (std::size_t Slot = 0; Slot < MenuGameOptionsRows; ++Slot)
+	{
+		CHECK(Laid.Places[1 + Slot].has_value() == !Panel->Pictures[1 + Slot].List->Latest.Primitives.empty());
+	}
 }

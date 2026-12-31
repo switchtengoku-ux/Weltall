@@ -98,6 +98,8 @@ namespace Weltall
 		 * game draws every member's portrait and until it closes.
 		 */
 		void AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame, bool bHdOptions);
+		/** The Controls page's pictures of keys from List, one picture a row of the game's seven, after the help's in Panel. */
+		void AddHdOptionsCells(const FMenuOptionsView& View, const FDisplayList& List, FDisplayHdPanel& Panel);
 		/** List without the pieces the HD options screen draws itself, as a list of its own. */
 		std::shared_ptr<FDisplayList> WithoutHdOptions(const FDisplayList& List);
 		/** Whether a piece of the game's menu, by its key, is one the HD options screen draws itself: its windows, text, cursor and knob. */

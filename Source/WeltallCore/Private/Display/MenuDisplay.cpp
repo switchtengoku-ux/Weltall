@@ -12,6 +12,7 @@
 #include "Menu/MenuStoreHint.h"
 
 #include <algorithm>
+#include <limits>
 #include <cstdlib>
 
 namespace Weltall
@@ -207,7 +208,27 @@ namespace Weltall
 		if (bHdOptions)
 		{
 			const FMenuOptionsView& View = Frames[Now].OptionsView;
-			Frame.Layers.emplace_back(FDisplayHdPanel{std::make_shared<FMenuHdOptionsScene>(View, Hd.SharedFont(), HdOptionsMotion(Alpha)), Hd.Atlas(), {}});
+			FDisplayHdPanel Panel{std::make_shared<FMenuHdOptionsScene>(View, Hd.SharedFont(), HdOptionsMotion(Alpha)), Hd.Atlas(), {}};
+			// The help's picture as the game draws it, shown in the HD help's place.
+			const std::shared_ptr<FDisplayList> Picture = Lists.Take();
+			Picture->Screen = List->Screen;
+			Picture->Vram = List->Vram;
+			Picture->IconVram = List->IconVram;
+			Picture->Compass.reset();
+			Picture->bPrevious = false;
+			Picture->Previous.Primitives.clear();
+			Picture->Latest.Primitives.clear();
+			for (const FDrawPrimitive& Primitive : List->Latest.Primitives)
+			{
+				if (View.bPicture && Primitive.BlendKey == FMenuOptionsView::PictureKey)
+				{
+					Picture->Latest.Primitives.push_back(Primitive);
+				}
+			}
+			const std::optional<FDisplayHdRect> Bounds = HdPictureBounds(Picture->Latest);
+			Panel.Pictures.push_back({Picture, Bounds.value_or(FDisplayHdRect{})});
+			AddHdOptionsCells(View, *List, Panel);
+			Frame.Layers.emplace_back(std::move(Panel));
 		}
 	}
 
@@ -251,6 +272,66 @@ namespace Weltall
 			}
 		}
 		return Kept;
+	}
+
+	void FMenuDisplay::AddHdOptionsCells(const FMenuOptionsView& View, const FDisplayList& List, FDisplayHdPanel& Panel)
+	{
+		// Each of the game's seven rows' pictures of keys, the arrow with those of the cursor's row: all of them as wide, so that
+		// every row's keys come out the same size and in line.
+		std::array<std::shared_ptr<FDisplayList>, MenuGameOptionsRows> Rows;
+		std::array<std::optional<FDisplayHdRect>, MenuGameOptionsRows> Spans;
+		float Left = std::numeric_limits<float>::max();
+		float Right = std::numeric_limits<float>::lowest();
+		const int32 CursorSlot = View.Row - View.Top;
+		const bool bCursorOnCells = View.bCells && View.Row >= 0 && View.Row < static_cast<int32>(View.Rows.size()) &&
+			View.Rows[static_cast<std::size_t>(View.Row)].bCells && CursorSlot >= 0 && CursorSlot < MenuGameOptionsRows;
+		for (int32 Slot = 0; Slot < MenuGameOptionsRows; ++Slot)
+		{
+			const std::shared_ptr<FDisplayList> Row = Lists.Take();
+			Row->Screen = List.Screen;
+			Row->Vram = List.Vram;
+			Row->IconVram = List.IconVram;
+			Row->Compass.reset();
+			Row->bPrevious = false;
+			Row->Previous.Primitives.clear();
+			Row->Latest.Primitives.clear();
+			const uint32 First = FMenuOptionsView::FirstCellKey + static_cast<uint32>(Slot) * FMenuOptionsView::CellRowKeys;
+			// The row's keys alone give its height, so that the arrow, taller, does not make the cursor's row smaller than the others.
+			for (const FDrawPrimitive& Primitive : List.Latest.Primitives)
+			{
+				if (View.bCells && Primitive.BlendKey >= First && Primitive.BlendKey < First + FMenuOptionsView::CellRowKeys)
+				{
+					Row->Latest.Primitives.push_back(Primitive);
+				}
+			}
+			Spans[static_cast<std::size_t>(Slot)] = HdPictureBounds(Row->Latest);
+			if (bCursorOnCells && Slot == CursorSlot)
+			{
+				for (const FDrawPrimitive& Primitive : List.Latest.Primitives)
+				{
+					if (Primitive.BlendKey == FMenuOptionsView::CursorKey)
+					{
+						Row->Latest.Primitives.push_back(Primitive);
+					}
+				}
+			}
+			// Every row as wide, the arrow included.
+			if (const std::optional<FDisplayHdRect> Wide = HdPictureBounds(Row->Latest))
+			{
+				Left = std::min(Left, Wide->X);
+				Right = std::max(Right, Wide->X + Wide->Width);
+				if (!Spans[static_cast<std::size_t>(Slot)])
+				{
+					Spans[static_cast<std::size_t>(Slot)] = Wide;
+				}
+			}
+			Rows[static_cast<std::size_t>(Slot)] = Row;
+		}
+		for (int32 Slot = 0; Slot < MenuGameOptionsRows; ++Slot)
+		{
+			const std::optional<FDisplayHdRect>& Span = Spans[static_cast<std::size_t>(Slot)];
+			Panel.Pictures.push_back({Rows[static_cast<std::size_t>(Slot)], Span ? FDisplayHdRect{Left, Span->Y, Right - Left, Span->Height} : FDisplayHdRect{}});
+		}
 	}
 
 	FMenuHdOptionsMotion FMenuDisplay::HdOptionsMotion(float Alpha) const

@@ -928,7 +928,13 @@ namespace Weltall
 			}
 			RecordLabel(Label);
 			RecordLabel(Value);
+			const std::size_t FirstCell = Options.Cells.size();
 			DrawOptionsCells(Shown, Y);
+			// Keyed by row, for a display that shows them in its own place (FMenuOptionsView::FirstCellKey).
+			for (std::size_t Part = FirstCell; Part < Options.Cells.size() && Part - FirstCell < 0x10; ++Part)
+			{
+				Options.Cells[Part].BlendKey = MenuBlendKey::Options + 0x60 + static_cast<uint32>(Slot) * 0x10 + static_cast<uint32>(Part - FirstCell);
+			}
 		}
 		SetLayerSprites(Options.Cells);
 
@@ -1012,10 +1018,12 @@ namespace Weltall
 		AddLayered(Options.Cells);
 		if (Options.bPictureShown)
 		{
+			Options.Picture.BlendKey = MenuBlendKey::Options + 0x53;
 			AddProjected(Options.Picture, true, PiecesEntry);
 		}
 		if (Options.bCaretShown && Options.CaretFrames++ / CaretFramesShown % 2 == 0)
 		{
+			Options.Caret.BlendKey = MenuBlendKey::Options + 0x52;
 			AddProjected(Options.Caret, true, PiecesEntry);
 		}
 		for (std::size_t Slot = 0; Slot < Options.RowShown.size(); ++Slot)
