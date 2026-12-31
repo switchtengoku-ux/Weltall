@@ -67,7 +67,7 @@ namespace Weltall
 				const float Middle = Top + Pitch * 0.5f;
 				Draw.Shape(Scene.Front, EDisplayHdShape::Diamond, {Panel.X + Draw.Px(40.0f) - IconSize * 0.5f, Middle - IconSize * 0.5f, IconSize, IconSize},
 					Rgb(Theme::Brass, bShaded ? 0.4f : 1.0f));
-				Draw.Text(WordFace, 34.0f, Panel.X + Draw.Px(68.0f), Middle + Draw.Px(11.0f), EAlign::Left, MenuHdCommandLabel(Command, Root.bFrench),
+				Draw.Text(WordFace, 34.0f, Panel.X + Draw.Px(68.0f), Middle + Draw.Px(11.0f), EAlign::Left, MenuHdCommandLabel(Root, Command),
 					bShaded ? Rgb(Theme::Text, 0.45f) : Text);
 				Move(Scene, Line, -Draw.Px(18.0f) * (1.0f - Shown), 0.0f, Shown);
 			}
@@ -167,6 +167,34 @@ namespace Weltall
 			return {};
 		}
 		return (bFrench ? French : English)[Command];
+	}
+
+	std::string_view MenuHdCommandLabel(const FMenuRootView& Root, int32 Command)
+	{
+		if (Command >= 0 && Command < FMenuRootView::CommandCount && !Root.Labels[static_cast<std::size_t>(Command)].empty())
+		{
+			return Root.Labels[static_cast<std::size_t>(Command)];
+		}
+		return MenuHdCommandLabel(Command, Root.bFrench);
+	}
+
+	bool MenuHdRootDrawable(const FMenuRootView& Root, const FHdFont& Font)
+	{
+		for (int32 Command = 0; Command < FMenuRootView::CommandCount; ++Command)
+		{
+			if (!Font.Has(WordFace, MenuHdCommandLabel(Root, Command)))
+			{
+				return false;
+			}
+		}
+		for (const FMenuRootView::FMember& Member : Root.Members)
+		{
+			if (Member.Character != FMenuRootView::NoMember && !Font.Has(WordFace, Member.Name))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	std::string MenuHdNumber(uint32 Number, bool bFrench)

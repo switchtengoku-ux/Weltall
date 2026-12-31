@@ -350,7 +350,8 @@ namespace Weltall
 
 	bool FMenuDisplay::ShowsHdRoot(const FFieldRenderOptions& Options, const FHdPanels& Hd) const
 	{
-		return Options.bHdMenus && Latest >= 0 && Frames[static_cast<std::size_t>(Latest)].Root.bShown && !bGearScene && Hd.Font() != nullptr;
+		return Options.bHdMenus && Latest >= 0 && Frames[static_cast<std::size_t>(Latest)].Root.bShown && !bGearScene && Hd.Font() != nullptr &&
+			MenuHdRootDrawable(Frames[static_cast<std::size_t>(Latest)].Root, *Hd.Font());
 	}
 
 	bool FMenuDisplay::IsHdRootPiece(const FMenuRootView& Root, uint32 Key)

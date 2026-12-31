@@ -230,6 +230,14 @@ TEST_CASE("The Normal Menu shows its first screen to an HD display as it opens a
 	CHECK(Root.Members[0].Character == 0);
 	CHECK(Root.Members[0].Name == "Fei");
 	CHECK(Root.Members[0].MaxHp > 0);
+	// The commands' names are the game's own, as its arc shows them, and the HD screen shows them.
+	const std::array<std::string_view, FMenuRootView::CommandCount> GameLabels{"Exit", "File", "Gear", "Ability", "Item", "Equipment", "Status", "Options"};
+	for (int32 Index = 0; Index < FMenuRootView::CommandCount; ++Index)
+	{
+		INFO("command " << Index);
+		CHECK(Root.Labels[static_cast<std::size_t>(Index)] == GameLabels[static_cast<std::size_t>(Index)]);
+		CHECK(MenuHdCommandLabel(Root, Index) == GameLabels[static_cast<std::size_t>(Index)]);
+	}
 	const int32 Command = Root.Command;
 	CHECK(Command >= 0);
 	CHECK(Command < FMenuRootView::CommandCount);

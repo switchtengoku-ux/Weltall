@@ -83,6 +83,10 @@ namespace Weltall
 
 	/** The menu's labels for the scene, in English or French (FMenuRootView::bFrench). */
 	WELTALLCORE_API std::string_view MenuHdCommandLabel(int32 Command, bool bFrench);
+	/** Command's name on Root's HD screen: the game's own, else MenuHdCommandLabel's. */
+	WELTALLCORE_API std::string_view MenuHdCommandLabel(const FMenuRootView& Root, int32 Command);
+	/** Font has every character of Root's commands and members' names: else the game draws the screen (Japanese). */
+	WELTALLCORE_API bool MenuHdRootDrawable(const FMenuRootView& Root, const FHdFont& Font);
 	/** Groups of three digits apart: "82,551" in English, "82 551" in French. */
 	WELTALLCORE_API std::string MenuHdNumber(uint32 Number, bool bFrench);
 	/** HHH:MM:SS, as the menu shows it. */

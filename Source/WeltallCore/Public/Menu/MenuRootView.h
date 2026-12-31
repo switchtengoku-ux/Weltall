@@ -72,6 +72,8 @@ namespace Weltall
 		bool bGearCommand = true;
 		/** The disc is the French translation: the labels follow it. */
 		bool bFrench = false;
+		/** The commands' names as the game shows them, Exit to Status, then the port's Options: empty without the game's. */
+		std::array<std::string, CommandCount> Labels{};
 		std::array<FMember, 3> Members{};
 		uint32 Gold = 0;
 		/** In vertical blanks, 60 a second. */

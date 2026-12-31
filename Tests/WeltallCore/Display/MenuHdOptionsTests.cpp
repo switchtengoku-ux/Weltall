@@ -6,6 +6,7 @@
 #include "Host/GameContent.h"
 #include "Media/PsxExecutable.h"
 #include "Menu/MenuHdOptions.h"
+#include "Menu/MenuHdScene.h"
 #include "Menu/MenuLanguage.h"
 #include "Menu/MenuPlay.h"
 #include "Menu/MenuSettingsPages.h"
@@ -187,20 +188,23 @@ TEST_CASE("The HD options screen leaves to the game a page with a letter its fon
 	const FHdFont& Font = *Real.Hd.Font();
 	FMenuOptionsView View = Page(10, 0, 0);
 	CHECK(MenuHdOptionsDrawable(View, Font));
+	// Cyrillic is in the font, its title's face too; Japanese is not.
+	View.Title = "ЗВУК И ЯЗЫК";
 	View.Rows[3].Value = "Вкл";
-	CHECK_FALSE(MenuHdOptionsDrawable(View, Font));
+	View.Help[0] = "Громкость, ёЁ, Ґґ, №";
+	CHECK(MenuHdOptionsDrawable(View, Font));
 	View = Page(10, 0, 0);
 	View.Help[1] = "日本語";
 	CHECK_FALSE(MenuHdOptionsDrawable(View, Font));
 }
 
-TEST_CASE("The HD options screen can draw every settings page in each language of Latin letters", "[Menu][Display]")
+TEST_CASE("The HD options screen can draw every settings page in each language of Latin or Cyrillic letters", "[Menu][Display]")
 {
 	FRealFont Real;
 	const FHdFont& Font = *Real.Hd.Font();
 	const FPlayerSettings Settings;
 	for (const EMenuLanguage Language : {EMenuLanguage::English, EMenuLanguage::French, EMenuLanguage::Italian, EMenuLanguage::Spanish, EMenuLanguage::Portuguese,
-			 EMenuLanguage::German})
+			 EMenuLanguage::German, EMenuLanguage::Russian})
 	{
 		SetMenuLanguage(Language);
 		for (const ESettingsPage Page : {ESettingsPage::Display, ESettingsPage::Sound, ESettingsPage::Camera, ESettingsPage::Fixes, ESettingsPage::Custom,
@@ -534,4 +538,27 @@ TEST_CASE("The menu's display draws the Controls page in HD, the game's pictures
 	{
 		CHECK(Laid.Places[1 + Slot].has_value() == !Panel->Pictures[1 + Slot].List->Latest.Primitives.empty());
 	}
+}
+
+TEST_CASE("The HD first screen names the commands as the game does, and leaves to the game names its font does not have", "[Menu][Display]")
+{
+	FRealFont Real;
+	const FHdFont& Font = *Real.Hd.Font();
+	FMenuRootView Root;
+	Root.bShown = true;
+	Root.Members[0].Character = 0;
+	Root.Members[0].Name = "Fei";
+	// Without the game's names, the port's English ones.
+	CHECK(MenuHdCommandLabel(Root, 0) == "Exit");
+	CHECK(MenuHdRootDrawable(Root, Font));
+	// A translation's own, Cyrillic ones included.
+	Root.Labels = {"Выход", "Файл", "Гир", "Навыки", "Вещи", "Снаряжение", "Статус", "Options"};
+	Root.Members[0].Name = "Фей";
+	CHECK(MenuHdCommandLabel(Root, 1) == "Файл");
+	CHECK(MenuHdRootDrawable(Root, Font));
+	// Japanese is not in the font: the game draws the screen.
+	Root.Members[0].Name = "フェイ";
+	CHECK_FALSE(MenuHdRootDrawable(Root, Font));
+	Root.Members[0].Character = FMenuRootView::NoMember;
+	CHECK(MenuHdRootDrawable(Root, Font));
 }

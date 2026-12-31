@@ -2,6 +2,8 @@
 #include "Game/GameState.h"
 #include "Game/GameStateLayout.h"
 #include "Menu/MenuMain.h"
+#include "Text/MesCharacters.h"
+#include "Text/MesFont.h"
 #include "Text/MesText.h"
 
 namespace Weltall
@@ -38,6 +40,14 @@ namespace Weltall
 		Root.Command = Command;
 		Root.bGearCommand = MembersWithGears != 0;
 		Root.bFrench = Resources.IsFrench();
+		// The game's own names of its commands, in its language (the arc's labels); the port's Options is drawn as "Options" in each.
+		const FMesCharacters& Characters = FMesCharacters::Of(Services.Text.Font->Encoding());
+		const std::array<uint8, 8>& Labels = Resources.Main().MainLabels;
+		for (int32 Shown = 0; Shown + 1 < FMenuRootView::CommandCount; ++Shown)
+		{
+			Root.Labels[static_cast<std::size_t>(Shown)] = MesTextOfCodes(Resources.Text().String(Labels[static_cast<std::size_t>(Shown)]), Characters);
+		}
+		Root.Labels[FMenuRootView::CommandCount - 1] = "Options";
 		Root.Gold = Game.Gold();
 		Root.PlayTime = Game.PlayTime();
 		for (int32 Slot = 0; Slot < 3; ++Slot)
