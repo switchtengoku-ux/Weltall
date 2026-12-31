@@ -91,7 +91,9 @@ namespace Weltall
 				// The port's: the party arranged on its panels, the arc as it stands afterwards.
 				if (Services.bArrangesParty && CanArrangeParty())
 				{
+					bArranging = true;
 					co_await ArrangeParty();
+					bArranging = false;
 					DrawnCommand = 0xFF;
 				}
 				break;
@@ -203,6 +205,9 @@ namespace Weltall
 		}
 		GoldMark.clear();
 		Resources.Sheet().Draw(GoldMarkFrame, X + 0x50, Y, FullScale, GoldMark);
+		// Keyed for a display that tells them apart; they stand still, so nothing is drawn in between.
+		MenuBlendKey::Set(GoldDigits, MenuBlendKey::Resources);
+		MenuBlendKey::Set(GoldMark, MenuBlendKey::Resources + 0x10);
 		Flags[MenuFlag::Gold] = 1;
 	}
 
@@ -226,6 +231,12 @@ namespace Weltall
 		TimeColons[1].clear();
 		Resources.Sheet().Draw(ColonFrame, X + 0x18, Y, FullScale, TimeColons[0]);
 		Resources.Sheet().Draw(ColonFrame, X + 0x30, Y, FullScale, TimeColons[1]);
+		for (std::size_t Digit = 0; Digit < TimeDigits.size(); ++Digit)
+		{
+			MenuBlendKey::Set(TimeDigits[Digit], MenuBlendKey::Resources + 0x20 + static_cast<uint32>(Digit));
+		}
+		MenuBlendKey::Set(TimeColons[0], MenuBlendKey::Resources + 0x30);
+		MenuBlendKey::Set(TimeColons[1], MenuBlendKey::Resources + 0x38);
 	}
 
 	void FMenuMain::AddGoldAndTime()

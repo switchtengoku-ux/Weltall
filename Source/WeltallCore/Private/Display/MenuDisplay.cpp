@@ -179,6 +179,16 @@ namespace Weltall
 		return Options.bHdMenus && Latest >= 0 && Frames[static_cast<std::size_t>(Latest)].Root.bShown && !bGearScene && Hd.Font() != nullptr;
 	}
 
+	bool FMenuDisplay::IsHdRootPiece(const FMenuRootView& Root, uint32 Key)
+	{
+		// The gold's window only while it is shown: a command's screen may open a window of the same number after. The play time
+		// stays the game's, as some commands' screens keep it.
+		// The arc too, which the HD commands cover as they slide away and come back.
+		return (Key >= FMenuRootView::FirstPanelKey && Key < FMenuRootView::PanelKeyEnd) ||
+			(Key >= FMenuRootView::FirstGoldKey && Key < FMenuRootView::GoldKeyEnd) || (Key >= FMenuRootView::FirstArcKey && Key < FMenuRootView::ArcKeyEnd) ||
+			(Root.bResourcesShown && Key >= FMenuRootView::FirstGoldWindowKey && Key < FMenuRootView::GoldWindowKeyEnd);
+	}
+
 	float FMenuDisplay::BandAt(float Since) const
 	{
 		// Out a little past the command and back, as it settles.
@@ -211,8 +221,11 @@ namespace Weltall
 		}
 		const float Elapsed = static_cast<float>(Shown.Number) - 1.0f + Alpha;
 		Motion.Resources = Root.bResourcesShown ? std::clamp((Elapsed - static_cast<float>(ResourcesSince) + 1.0f) / HdFadeFrames, 0.0f, 1.0f) : 0.0f;
-		// Closing, the commands, gold and time go as the panels do.
+		// Closing, the commands, gold and time fade as the panels go; going into a command and back, they slide away and come back
+		// with them, whole.
 		Motion.Fade = Root.bClosing && bMembers ? Widest : 1.0f;
+		Motion.Away = !Root.bFirstScreen && bMembers ? 1.0f - Widest : 0.0f;
+		Motion.bPlayTime = Root.bFirstScreen;
 		Motion.Band = BandAt(Elapsed - static_cast<float>(BandSince) + 1.0f);
 		Motion.Seconds = std::max(0.0f, Elapsed - static_cast<float>(RootSince)) / 60.0f;
 		return Motion;
@@ -242,7 +255,8 @@ namespace Weltall
 			}
 			bComplete = bComplete && !Portraits[Slot].empty();
 		}
-		// The game's shading of the world stays, as it darkens it before the menu opens and until it ends.
+		// The game's shading of the world stays, as it darkens it before the menu opens and until it ends. Going into a command
+		// or back, its screen stays too, all of it but the panels, gold and time drawn in HD over it.
 		const std::shared_ptr<FDisplayList> Backdrop = Lists.Take();
 		Backdrop->Screen = List.Screen;
 		Backdrop->Place = List.Place;
@@ -254,7 +268,7 @@ namespace Weltall
 		Backdrop->Latest.Primitives.clear();
 		for (const FDrawPrimitive& Primitive : List.Latest.Primitives)
 		{
-			if (Primitive.BlendKey == FMenuRootView::BackdropKey)
+			if (Root.bFirstScreen ? Primitive.BlendKey == FMenuRootView::BackdropKey : !IsHdRootPiece(Root, Primitive.BlendKey))
 			{
 				Backdrop->Latest.Primitives.push_back(Primitive);
 			}
@@ -277,6 +291,18 @@ namespace Weltall
 			if (!bRootReady || Root.bClosing)
 			{
 				return;
+			}
+			if (!Root.bFirstScreen)
+			{
+				// Going into a command and back, the panels are in or out, and the rest with them.
+				const FMenuHdMotion Moving = HdMotion(Alpha);
+				for (std::size_t Slot = 0; Slot < Motion.PanelsIn.size(); ++Slot)
+				{
+					Motion.PanelsIn[Slot] = Moving.PanelsIn[Slot] >= 0.5f ? 1.0f : 0.0f;
+				}
+				Motion.Away = Moving.Away >= 0.5f ? 1.0f : 0.0f;
+				Motion.Resources = Root.bResourcesShown ? 1.0f : 0.0f;
+				Motion.bPlayTime = false;
 			}
 		}
 		FDisplayHdPanel Panel{std::make_shared<FMenuHdRootScene>(Root, Hd.SharedFont(), 1.0f, Motion), Hd.Atlas(), {}};

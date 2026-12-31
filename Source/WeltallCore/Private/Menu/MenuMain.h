@@ -518,6 +518,8 @@ namespace Weltall
 		bool bOpening = false;
 		/** The Normal Menu closes from its first screen (Shutdown), for the frames drawn until it ends (FillRootView). */
 		bool bClosing = false;
+		/** The party is being arranged on its panels (ArrangeParty), for the frames drawn meanwhile (FillRootView). */
+		bool bArranging = false;
 		int32 FirstMember = 0;
 		std::array<int8, 3> GameSlots{0, 1, 2};
 

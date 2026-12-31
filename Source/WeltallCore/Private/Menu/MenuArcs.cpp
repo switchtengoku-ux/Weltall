@@ -242,6 +242,12 @@ namespace Weltall
 			}
 			Drawing.bDimmedApplied = Drawing.bDimmed;
 		}
+		if (bApplyDim)
+		{
+			// Keyed for a display that tells the arc apart; it stands still, so nothing is drawn in between.
+			MenuBlendKey::Set(Drawing.Labels, MenuBlendKey::Arc);
+			MenuBlendKey::Set(Drawing.Orbs, MenuBlendKey::Arc + 0x80);
+		}
 		AddScreen(Drawing.Labels);
 		AddScreen(Drawing.Orbs);
 	}

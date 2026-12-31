@@ -227,7 +227,7 @@ namespace Weltall
 					bShaded ? Rgb(Theme::Text, 0.45f) : Text);
 				Move(Scene, Line, -Draw.Px(18.0f) * (1.0f - Shown), 0.0f, Shown);
 			}
-			Move(Scene, Whole, 0.0f, 0.0f, Motion.Fade);
+			Move(Scene, Whole, -(Panel.X + Panel.Width + Draw.Px(40.0f)) * Smooth(Motion.Away), 0.0f, Motion.Fade);
 		}
 
 		void DrawGauge(const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Track, float Filled, uint32 Color)
@@ -288,7 +288,7 @@ namespace Weltall
 			Draw.Text(NumberFace, Theme::Body, NextCentre, Top + Row * 3.05f, EAlign::Centre, MenuHdNumber(Member.ExpToNext, Root.bFrench), Text);
 		}
 
-		void DrawResources(const FMenuRootView& Root, const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Zone)
+		void DrawResources(const FMenuRootView& Root, bool bPlayTime, const FSceneDrawing& Draw, FMenuHdScene& Scene, const FDisplayHdRect& Zone)
 		{
 			const float Width = std::min(Zone.Width, Draw.Px(360.0f));
 			const float Height = std::min(Zone.Height * 0.45f, Draw.Px(62.0f));
@@ -296,15 +296,20 @@ namespace Weltall
 			const FDisplayHdRect Gold{Left, Zone.Y, Width, Height};
 			const FDisplayHdRect Time{Left, Zone.Y + Height + Draw.Px(14.0f), Width, Height};
 			const FColor Text = Rgb(Theme::Text);
-			for (const FDisplayHdRect& Box : {Gold, Time})
+			const int32 Boxes = bPlayTime ? 2 : 1;
+			for (int32 Index = 0; Index < Boxes; ++Index)
 			{
+				const FDisplayHdRect& Box = Index == 0 ? Gold : Time;
 				Draw.Panel(Scene.Back, Box);
 				const float Icon = Height * 0.36f;
 				Draw.Shape(Scene.Front, EDisplayHdShape::Diamond, {Box.X + Draw.Px(30.0f), Box.Y + (Height - Icon) * 0.5f, Icon, Icon}, Rgb(Theme::Brass));
 			}
 			const float Baseline = Height * 0.5f + Draw.Px(Theme::Body) * 0.36f;
 			Draw.Text(NumberFace, Theme::Body, Gold.X + Width - Draw.Px(28.0f), Gold.Y + Baseline, EAlign::Right, MenuHdNumber(Root.Gold, Root.bFrench) + " G", Text);
-			Draw.Text(NumberFace, Theme::Body, Time.X + Width * 0.56f, Time.Y + Baseline, EAlign::Centre, MenuHdPlayTime(Root.PlayTime), Text);
+			if (bPlayTime)
+			{
+				Draw.Text(NumberFace, Theme::Body, Time.X + Width * 0.56f, Time.Y + Baseline, EAlign::Centre, MenuHdPlayTime(Root.PlayTime), Text);
+			}
 		}
 	}
 
@@ -402,8 +407,9 @@ namespace Weltall
 		if (Resources > 0.0f)
 		{
 			const FMark Mark = MarkOf(Scene);
-			DrawResources(Root, Draw, Scene, InFrame(Frame, 0.73f, 0.78f, 0.27f, 0.2f));
-			Move(Scene, Mark, 0.0f, Draw.Px(16.0f) * (1.0f - Smooth(Motion.Resources)), Resources);
+			DrawResources(Root, Motion.bPlayTime, Draw, Scene, InFrame(Frame, 0.73f, 0.78f, 0.27f, 0.2f));
+			const FDisplayHdRect Zone = InFrame(Frame, 0.73f, 0.78f, 0.27f, 0.2f);
+			Move(Scene, Mark, (Width - Zone.X) * Smooth(Motion.Away), Draw.Px(16.0f) * (1.0f - Smooth(Motion.Resources)), Resources);
 		}
 	}
 

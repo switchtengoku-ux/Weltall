@@ -92,6 +92,8 @@ namespace Weltall
 		 * game draws every member's portrait and until it closes.
 		 */
 		void AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame);
+		/** Whether a piece of the game's menu, by its key, is one the HD first screen draws itself: a panel's, the gold's or time's. */
+		static bool IsHdRootPiece(const FMenuRootView& Root, uint32 Key);
 		/** The command the cursor's band stands on, Since frames after it set out for BandTo. */
 		float BandAt(float Since) const;
 		std::optional<FError> FollowGear(const FGearShopModel& Model, const FMenuFrame& Snapshot, const FFieldRenderOptions& Options, std::size_t Next);

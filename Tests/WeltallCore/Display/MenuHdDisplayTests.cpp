@@ -262,3 +262,131 @@ TEST_CASE("The menu's display moves the HD first screen as the game moves its ow
 	CHECK(bClosing);
 	CHECK(Out < 0.2f);
 }
+
+// Going into a command and back, the panels slide in HD over the command's own screen, which stays the game's: the game's panels
+// and gold are never drawn (its play time stays, as some commands' screens keep it).
+TEST_CASE("The menu's display slides the HD panels over a command's screen going into it and back", "[Display][Menu][Content]")
+{
+	REQUIRE_DISC(Disc, EDiscRelease::UsaDisc1);
+	const auto Executable = ReadBootExecutable(*Disc);
+	REQUIRE(Executable);
+	Testing::FFakeDisplayDevice Device;
+	FHdPanels Hd(Device);
+	const FContentFolder Content(std::filesystem::path(WELTALL_EXAMPLES_DIR).parent_path());
+	REQUIRE_FALSE(Hd.UseFont(Content).has_value());
+	auto Play = FMenuPlay::NewGame(Disc->Image(), *Executable, 1, {EMenuMode::Normal, 0, false}, nullptr);
+	REQUIRE(Play);
+	FMenuPlay& Menu = **Play;
+	FMenuDisplay Display(Device);
+	FFieldRenderOptions Options;
+	Options.bHdMenus = true;
+	struct FSeen
+	{
+		bool bPanel = false;
+		bool bGamePanels = false;
+		bool bOtherPieces = false;
+		bool bArc = false;
+		std::string Why;
+	};
+	const auto Step = [&](FPadState Pad)
+	{
+		REQUIRE(Menu.Frame(Pad));
+		REQUIRE_FALSE(Display.Follow(Menu.Menu(), Options).has_value());
+		FDisplayFrame Frame;
+		Display.Capture(Options, nullptr, 1.0f, Hd, Frame);
+		FSeen Seen;
+		for (const FDisplayLayer& Layer : Frame.Layers)
+		{
+			if (std::holds_alternative<FDisplayHdPanel>(Layer))
+			{
+				Seen.bPanel = true;
+			}
+			else if (const FDisplayListPart* Part = std::get_if<FDisplayListPart>(&Layer))
+			{
+				for (const FDrawPrimitive& Primitive : Part->List->Latest.Primitives)
+				{
+					if ((Primitive.BlendKey >= FMenuRootView::FirstPanelKey && Primitive.BlendKey < FMenuRootView::PanelKeyEnd) ||
+						(Primitive.BlendKey >= FMenuRootView::FirstGoldKey && Primitive.BlendKey < FMenuRootView::GoldKeyEnd))
+					{
+						Seen.bGamePanels = true;
+						const FMenuRootView& Now = Menu.Menu().Snapshot().Root;
+						Seen.Why = "key " + std::to_string(Primitive.BlendKey) + " shown " + std::to_string(Now.bShown) + " first " + std::to_string(Now.bFirstScreen) +
+							" gold " + std::to_string(Now.bResourcesShown) + " frame " + std::to_string(Menu.Menu().Snapshot().Number);
+					}
+					else if (Primitive.BlendKey >= FMenuRootView::FirstArcKey && Primitive.BlendKey < FMenuRootView::ArcKeyEnd)
+					{
+						Seen.bArc = true;
+					}
+					else if (Primitive.BlendKey != FMenuRootView::BackdropKey)
+					{
+						Seen.bOtherPieces = true;
+					}
+				}
+			}
+		}
+		// Never the game's panels or gold while the HD menus are on.
+		INFO(Seen.Why);
+		CHECK_FALSE(Seen.bGamePanels);
+		return Seen;
+	};
+	for (int32 Frame = 0; Frame < 60; ++Frame)
+	{
+		Step({});
+	}
+	// Down to Items.
+	constexpr int32 ItemsCommand = 4;
+	for (int32 Tries = 0; Tries < 40 && Menu.Menu().Snapshot().Root.Command != ItemsCommand; ++Tries)
+	{
+		Step(Tries % 4 == 0 ? FPadState{FPadState::Bit(EPadButton::Down)} : FPadState{});
+	}
+	REQUIRE(Menu.Menu().Snapshot().Root.Command == ItemsCommand);
+
+	// Into Items: the HD panels slide out over its screen, which shows.
+	Step(FPadState{FPadState::Bit(EPadButton::Cross)});
+	bool bLeaving = false;
+	bool bScreenShown = false;
+	float In = 1.0f;
+	for (int32 Frame = 0; Frame < 60; ++Frame)
+	{
+		const FSeen Seen = Step({});
+		const FMenuRootView& Root = Menu.Menu().Snapshot().Root;
+		if (Root.bShown && !Root.bFirstScreen)
+		{
+			bLeaving = true;
+			CHECK(Seen.bPanel);
+			// The game's arc stays out while the HD commands slide away over where it stands.
+			CHECK_FALSE(Seen.bArc);
+			const FMenuHdMotion Motion = Display.HdMotion(1.0f);
+			CHECK(Motion.PanelsIn[0] <= In);
+			CHECK(Motion.Away == 1.0f - Motion.PanelsIn[0]);
+			In = Motion.PanelsIn[0];
+			bScreenShown = bScreenShown || Seen.bOtherPieces;
+		}
+	}
+	CHECK(bLeaving);
+	CHECK(bScreenShown);
+	CHECK(In < 0.2f);
+	CHECK_FALSE(Menu.Menu().Snapshot().Root.bShown);
+
+	// Back: they slide in again, and the first screen is whole.
+	bool bReturning = false;
+	In = 0.0f;
+	for (int32 Frame = 0; Frame < 60; ++Frame)
+	{
+		Step(Frame < 2 ? FPadState{FPadState::Bit(EPadButton::Circle)} : FPadState{});
+		const FMenuRootView& Root = Menu.Menu().Snapshot().Root;
+		if (Root.bShown && !Root.bFirstScreen)
+		{
+			bReturning = true;
+			const FMenuHdMotion Motion = Display.HdMotion(1.0f);
+			CHECK(Motion.PanelsIn[0] >= In);
+			In = Motion.PanelsIn[0];
+		}
+	}
+	CHECK(bReturning);
+	CHECK(Menu.Menu().Snapshot().Root.bFirstScreen);
+	CHECK(Menu.Menu().Snapshot().Root.bShown);
+	CHECK(Display.HdMotion(1.0f).PanelsIn[0] == 1.0f);
+	CHECK(Display.HdMotion(1.0f).Fade == 1.0f);
+	CHECK(Display.HdMotion(1.0f).Away == 0.0f);
+}

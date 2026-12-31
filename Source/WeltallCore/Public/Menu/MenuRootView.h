@@ -36,8 +36,26 @@ namespace Weltall
 		static constexpr uint32 BackdropKey = 1;
 		static constexpr uint32 PortraitKeyCount = 0x10;
 		static constexpr uint32 FirstPortraitKey(uint8 Character) { return 0x1000 + static_cast<uint32>(Character) * 0x100; }
+		/**
+		 * Every key of the members' panels, and of the gold and its window (the menu's first). The play time, which a command's
+		 * screen may keep, follows the gold's keys.
+		 */
+		static constexpr uint32 FirstPanelKey = 0x1000;
+		static constexpr uint32 PanelKeyEnd = 0x2000;
+		static constexpr uint32 FirstGoldKey = 0x2000;
+		static constexpr uint32 GoldKeyEnd = 0x2020;
+		static constexpr uint32 FirstGoldWindowKey = 0x100;
+		static constexpr uint32 GoldWindowKeyEnd = 0x110;
+		/** Every key of the commands' arc: its labels and orbs. */
+		static constexpr uint32 FirstArcKey = 0x2100;
+		static constexpr uint32 ArcKeyEnd = 0x2200;
 
 		bool bShown = false;
+		/**
+		 * The first screen itself, opening or closing: else the menu goes into a command or comes back from it, its panels sliding
+		 * over the command's own screen, which stays the game's.
+		 */
+		bool bFirstScreen = true;
 		/** The menu opens onto the screen: its commands and panels still coming in, as the game draws them. */
 		bool bOpening = false;
 		/** The menu closes from the screen: its panels going out, as the game draws them, until it ends. */

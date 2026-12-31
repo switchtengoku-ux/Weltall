@@ -37,6 +37,10 @@ namespace Weltall
 		std::array<float, 3> PanelsIn{1.0f, 1.0f, 1.0f};
 		/** The gold and the play time from hidden (0) to shown (1). */
 		float Resources = 1.0f;
+		/** Going into a command and back, how far the commands have slid out left and the gold right: 0 in place, 1 off screen. */
+		float Away = 0.0f;
+		/** The play time drawn: going into a command and back, it stays the game's. */
+		bool bPlayTime = true;
 		/** The commands' panel, gold and time faded as the menu closes: 0 gone, 1 shown. */
 		float Fade = 1.0f;
 		/** The command the cursor's band stands on, between two as it glides; below 0, Root's own. */

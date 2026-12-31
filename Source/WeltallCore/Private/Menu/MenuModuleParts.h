@@ -86,6 +86,10 @@ namespace Weltall
 		constexpr uint32 Windows = 0x100;
 		/** + member * 0x100 + part * 0x10 + piece. */
 		constexpr uint32 Panels = 0x1000;
+		/** + piece: the gold's digits, its mark (+ 0x10), the play time's digits (+ 0x20) and colons (+ 0x30). */
+		constexpr uint32 Resources = 0x2000;
+		/** + piece: the commands' arc, its labels then its orbs (+ 0x80). */
+		constexpr uint32 Arc = 0x2100;
 
 		/** Keys First, First + 1... on the primitives, in order. */
 		inline void Set(std::vector<FMenuPrimitive>& Primitives, uint32 First)

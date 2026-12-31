@@ -6,7 +6,9 @@
 
 namespace Weltall
 {
-	static_assert(FMenuRootView::BackdropKey == MenuBlendKey::Background && FMenuRootView::FirstPortraitKey(0) == MenuBlendKey::Panels,
+	static_assert(FMenuRootView::BackdropKey == MenuBlendKey::Background && FMenuRootView::FirstPortraitKey(0) == MenuBlendKey::Panels &&
+			FMenuRootView::FirstPanelKey == MenuBlendKey::Panels && FMenuRootView::FirstGoldKey == MenuBlendKey::Resources &&
+			FMenuRootView::FirstGoldWindowKey == MenuBlendKey::Windows && FMenuRootView::FirstArcKey == MenuBlendKey::Arc,
 		"A display keeps the backdrop and the portraits by the keys the menu gives them.");
 
 	void FMenuMain::FillRootView()
@@ -14,7 +16,11 @@ namespace Weltall
 		FMenuRootView& Root = Drawn.Root;
 		// The screen standing still, its commands lit and its panels in, or the menu opening onto it: anything else is drawn as
 		// the game draws it.
-		Root.bShown = Request.Mode == EMenuMode::Normal && (bOpening || bClosing || (bAtRoot && Flags[MenuFlag::Commands] != 0 && !Arc.bDimmed));
+		const bool bFirst = bOpening || bClosing || (bAtRoot && Flags[MenuFlag::Commands] != 0 && !Arc.bDimmed);
+		// Going into a command or back, the panels slide over its screen while the game draws them; not as the party is arranged.
+		const bool bPanels = Flags[0] != 0 || Flags[1] != 0 || Flags[2] != 0;
+		Root.bShown = Request.Mode == EMenuMode::Normal && (bFirst || (bPanels && !bArranging));
+		Root.bFirstScreen = bFirst;
 		Root.bOpening = Root.bShown && bOpening;
 		Root.bClosing = Root.bShown && bClosing;
 		if (!Root.bShown)
