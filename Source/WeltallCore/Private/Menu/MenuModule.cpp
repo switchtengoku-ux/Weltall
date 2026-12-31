@@ -1,5 +1,7 @@
 #include "Menu/MenuModule.h"
 
+#include <algorithm>
+
 #include "Formats/Tim.h"
 #include "Game/CharacterLooks.h"
 #include "Game/EllysHair.h"
@@ -153,6 +155,22 @@ namespace Weltall
 			break;
 		case EMenuLayer::Still:
 			break;
+		}
+	}
+
+	float FMenuModule::LayerOpenness() const
+	{
+		const float Depth = static_cast<float>(Layer.Translation[2]);
+		switch (LayerState)
+		{
+		case EMenuLayer::Opening:
+			return std::clamp((static_cast<float>(OpeningDepth) - Depth) / static_cast<float>(OpeningDepth - OpenDepth), 0.0f, 1.0f);
+		case EMenuLayer::Closing:
+			return std::clamp(1.0f - (Depth - static_cast<float>(OpenDepth)) / static_cast<float>(ClosedDepth - OpenDepth), 0.0f, 1.0f);
+		case EMenuLayer::OpenAsked:
+			return 0.0f;
+		default:
+			return Depth <= static_cast<float>(OpenDepth) ? 1.0f : 0.0f;
 		}
 	}
 

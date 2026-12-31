@@ -9,6 +9,7 @@
 #include "Foundation/Result.h"
 #include "Menu/MenuButtonIcons.h"
 #include "Menu/MenuDrawing.h"
+#include "Menu/MenuHdOptions.h"
 #include "Menu/MenuHdScene.h"
 #include "Menu/MenuPrimitive.h"
 #include "Scene/FieldSceneDraw.h"
@@ -72,6 +73,11 @@ namespace Weltall
 		/** Where the first screen's parts stand Alpha of the way from the frame before the latest to the latest (it has a frame). */
 		WELTALLCORE_API FMenuHdMotion HdMotion(float Alpha) const;
 
+		/** Whether its latest frame shows the options screen in HD: a page of plain rows whose every letter the font has. */
+		WELTALLCORE_API bool ShowsHdOptions(const FFieldRenderOptions& Options, const FHdPanels& Hd) const;
+		/** Where the options screen's parts stand Alpha of the way from the frame before the latest to the latest (it has a frame). */
+		WELTALLCORE_API FMenuHdOptionsMotion HdOptionsMotion(float Alpha) const;
+
 		/** Whether it has a frame to show. */
 		bool HasFrame() const { return Latest >= 0; }
 		/** Whether it is drawn over the picture it was opened over: the gear shop's screen is all its own. */
@@ -91,11 +97,17 @@ namespace Weltall
 		 * Moving with the game's (FFieldRenderOptions::bHdMenuMotion), Alpha of the way from the frame before; else still, once the
 		 * game draws every member's portrait and until it closes.
 		 */
-		void AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame);
+		void AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame, bool bHdOptions);
+		/** List without the pieces the HD options screen draws itself, as a list of its own. */
+		std::shared_ptr<FDisplayList> WithoutHdOptions(const FDisplayList& List);
+		/** Whether a piece of the game's menu, by its key, is one the HD options screen draws itself: its windows, text, cursor and knob. */
+		static bool IsHdOptionsPiece(const FMenuOptionsView& View, uint32 Key);
 		/** Whether a piece of the game's menu, by its key, is one the HD first screen draws itself: a panel's, the gold's or time's. */
 		static bool IsHdRootPiece(const FMenuRootView& Root, uint32 Key);
 		/** The command the cursor's band stands on, Since frames after it set out for BandTo. */
 		float BandAt(float Since) const;
+		/** From From to To, Since frames after it set out: out a little past To and back, as it settles. */
+		static float Glide(float From, int32 To, float Since);
 		std::optional<FError> FollowGear(const FGearShopModel& Model, const FMenuFrame& Snapshot, const FFieldRenderOptions& Options, std::size_t Next);
 
 		IDisplayDevice& Device;
@@ -116,6 +128,11 @@ namespace Weltall
 		/** The gold and time shown since the menu's frame ResourcesSince, as the latest frame had them. */
 		uint32 ResourcesSince = 0;
 		bool bResourcesWere = false;
+		/** The options screen shown since the menu's frame OptionsSince; its band glides from OptionsBandFrom to OptionsBandTo's row from OptionsBandSince. */
+		uint32 OptionsSince = 0;
+		float OptionsBandFrom = 0.0f;
+		int32 OptionsBandTo = 0;
+		uint32 OptionsBandSince = 0;
 		FMenuDrawBuilder Builder;
 		/** The player's button icons: the menus' sheet they swap the game's own symbols from, the port's pictures and their VRAM on the GPU. */
 		bool bJapaneseCommands = false;

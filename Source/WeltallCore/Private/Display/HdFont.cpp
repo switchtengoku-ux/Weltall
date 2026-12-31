@@ -131,6 +131,18 @@ namespace Weltall
 		return FaceIndex >= 0 && static_cast<std::size_t>(FaceIndex) < Faces.size() ? &Faces[static_cast<std::size_t>(FaceIndex)] : nullptr;
 	}
 
+	bool FHdFont::Has(int32 FaceIndex, std::string_view Text) const
+	{
+		for (std::size_t At = 0; At < Text.size();)
+		{
+			if (Glyph(FaceIndex, NextCodePoint(Text, At)) == nullptr)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	float FHdFont::Measure(int32 FaceIndex, float Pixels, std::string_view Text) const
 	{
 		const FFace* Shown = Face(FaceIndex);

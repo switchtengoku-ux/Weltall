@@ -79,6 +79,30 @@ namespace Weltall
 			}
 			bResourcesWere = Snapshot.Root.bResourcesShown;
 		}
+		const FMenuOptionsView& View = Snapshot.OptionsView;
+		const FMenuOptionsView* Before = Latest >= 0 ? &Frames[static_cast<std::size_t>(Latest)].OptionsView : nullptr;
+		if (View.bShown)
+		{
+			// A new page, or a jump of more than a few rows (the cursor wrapping), puts the band there at once.
+			const bool bFresh = Before == nullptr || !Before->bShown || Before->Title != View.Title || Before->Page != View.Page;
+			if (bFresh)
+			{
+				if (Before == nullptr || !Before->bShown)
+				{
+					OptionsSince = Snapshot.Number;
+				}
+				OptionsBandFrom = static_cast<float>(View.Row);
+				OptionsBandTo = View.Row;
+				OptionsBandSince = Snapshot.Number;
+			}
+			else if (View.Row != OptionsBandTo)
+			{
+				const bool bJumps = std::abs(View.Row - OptionsBandTo) > 3;
+				OptionsBandFrom = bJumps ? static_cast<float>(View.Row) : Glide(OptionsBandFrom, OptionsBandTo, static_cast<float>(Snapshot.Number - OptionsBandSince));
+				OptionsBandTo = View.Row;
+				OptionsBandSince = Snapshot.Number;
+			}
+		}
 		FMenuFrame& Kept = Frames[static_cast<std::size_t>(Next)];
 		Kept.Primitives.assign(Snapshot.Primitives.begin(), Snapshot.Primitives.end());
 		AddStorePairHint(Snapshot.Stores, Menu.Resources().Sheet(), Kept.Primitives);
@@ -86,6 +110,7 @@ namespace Weltall
 		Kept.Gear = Snapshot.Gear;
 		Kept.Keys = Snapshot.Keys;
 		Kept.Root = Snapshot.Root;
+		Kept.OptionsView = Snapshot.OptionsView;
 		Kept.Number = Snapshot.Number;
 		std::optional<FError> Error;
 		const FGearShopModel* Model = Menu.GearModel();
@@ -166,12 +191,80 @@ namespace Weltall
 			Vram->FollowPictures(*SourceVram, {Gear ? &GearMesh->Mesh() : nullptr, {Gear.get()}, {&List->Latest},
 				Gear ? std::span<const FTexturePictureSeed>(GearFrames[Now].Gears.TextureSeeds) : std::span<const FTexturePictureSeed>(), {}});
 		}
+		const bool bHdOptions = ShowsHdOptions(Options, Hd);
 		if (ShowsHdRoot(Options, Hd))
 		{
-			AddHdRoot(Options, Alpha, *List, Hd, Frame);
-			return;
+			AddHdRoot(Options, Alpha, *List, Hd, Frame, bHdOptions);
 		}
-		Frame.Layers.emplace_back(FDisplayListPart(List));
+		else if (bHdOptions)
+		{
+			Frame.Layers.emplace_back(FDisplayListPart(WithoutHdOptions(*List)));
+		}
+		else
+		{
+			Frame.Layers.emplace_back(FDisplayListPart(List));
+		}
+		if (bHdOptions)
+		{
+			const FMenuOptionsView& View = Frames[Now].OptionsView;
+			Frame.Layers.emplace_back(FDisplayHdPanel{std::make_shared<FMenuHdOptionsScene>(View, Hd.SharedFont(), HdOptionsMotion(Alpha)), Hd.Atlas(), {}});
+		}
+	}
+
+	bool FMenuDisplay::ShowsHdOptions(const FFieldRenderOptions& Options, const FHdPanels& Hd) const
+	{
+		if (!Options.bHdMenus || Latest < 0 || bGearScene || Hd.Font() == nullptr)
+		{
+			return false;
+		}
+		const FMenuOptionsView& View = Frames[static_cast<std::size_t>(Latest)].OptionsView;
+		return View.bShown && MenuHdOptionsDrawable(View, *Hd.Font());
+	}
+
+	bool FMenuDisplay::IsHdOptionsPiece(const FMenuOptionsView& View, uint32 Key)
+	{
+		if ((Key >= FMenuOptionsView::FirstKey && Key < FMenuOptionsView::KeyEnd) || (Key >= FMenuOptionsView::FirstWindowKey && Key < FMenuOptionsView::WindowKeyEnd))
+		{
+			return true;
+		}
+		// Over the Normal Menu, its gold, time and arc would show through the HD panels.
+		return View.bOverNormalMenu && ((Key >= FMenuOptionsView::FirstMenuWindowKey && Key < FMenuOptionsView::MenuWindowKeyEnd) ||
+			(Key >= FMenuOptionsView::FirstMenuPieceKey && Key < FMenuOptionsView::MenuPieceKeyEnd));
+	}
+
+	std::shared_ptr<FDisplayList> FMenuDisplay::WithoutHdOptions(const FDisplayList& List)
+	{
+		const std::shared_ptr<FDisplayList> Kept = Lists.Take();
+		Kept->Screen = List.Screen;
+		Kept->Place = List.Place;
+		Kept->Vram = List.Vram;
+		Kept->IconVram = List.IconVram;
+		Kept->Compass = List.Compass;
+		Kept->bPrevious = false;
+		Kept->Previous.Primitives.clear();
+		Kept->Latest.Primitives.clear();
+		for (const FDrawPrimitive& Primitive : List.Latest.Primitives)
+		{
+			if (!IsHdOptionsPiece(Frames[static_cast<std::size_t>(Latest)].OptionsView, Primitive.BlendKey))
+			{
+				Kept->Latest.Primitives.push_back(Primitive);
+			}
+		}
+		return Kept;
+	}
+
+	FMenuHdOptionsMotion FMenuDisplay::HdOptionsMotion(float Alpha) const
+	{
+		const FMenuFrame& Shown = Frames[static_cast<std::size_t>(Latest)];
+		const FMenuFrame& Before = Frames[static_cast<std::size_t>(1 - Latest)];
+		const FMenuOptionsView& View = Shown.OptionsView;
+		const FMenuOptionsView& From = bPrevious && Before.OptionsView.bShown ? Before.OptionsView : View;
+		const float Elapsed = static_cast<float>(Shown.Number) - 1.0f + Alpha;
+		FMenuHdOptionsMotion Motion;
+		Motion.Open = From.Open + (View.Open - From.Open) * std::clamp(Alpha, 0.0f, 1.0f);
+		Motion.Band = Glide(OptionsBandFrom, OptionsBandTo, Elapsed - static_cast<float>(OptionsBandSince) + 1.0f);
+		Motion.Seconds = std::max(0.0f, Elapsed - static_cast<float>(OptionsSince)) / 60.0f;
+		return Motion;
 	}
 
 	bool FMenuDisplay::ShowsHdRoot(const FFieldRenderOptions& Options, const FHdPanels& Hd) const
@@ -191,11 +284,16 @@ namespace Weltall
 
 	float FMenuDisplay::BandAt(float Since) const
 	{
-		// Out a little past the command and back, as it settles.
+		return Glide(BandFrom, BandTo, Since);
+	}
+
+	float FMenuDisplay::Glide(float From, int32 To, float Since)
+	{
+		// Out a little past the row and back, as it settles.
 		const float Time = std::clamp(Since / HdBandFrames, 0.0f, 1.0f) - 1.0f;
 		constexpr float Overshoot = 1.2f;
 		const float Eased = 1.0f + (Overshoot + 1.0f) * Time * Time * Time + Overshoot * Time * Time;
-		return BandFrom + (static_cast<float>(BandTo) - BandFrom) * Eased;
+		return From + (static_cast<float>(To) - From) * Eased;
 	}
 
 	FMenuHdMotion FMenuDisplay::HdMotion(float Alpha) const
@@ -231,7 +329,7 @@ namespace Weltall
 		return Motion;
 	}
 
-	void FMenuDisplay::AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame)
+	void FMenuDisplay::AddHdRoot(const FFieldRenderOptions& Options, float Alpha, const FDisplayList& List, const FHdPanels& Hd, FDisplayFrame& Frame, bool bHdOptions)
 	{
 		const FMenuFrame& Shown = Frames[static_cast<std::size_t>(Latest)];
 		const FMenuRootView& Root = Shown.Root;
@@ -268,6 +366,10 @@ namespace Weltall
 		Backdrop->Latest.Primitives.clear();
 		for (const FDrawPrimitive& Primitive : List.Latest.Primitives)
 		{
+			if (bHdOptions && IsHdOptionsPiece(Frames[static_cast<std::size_t>(Latest)].OptionsView, Primitive.BlendKey))
+			{
+				continue;
+			}
 			if (Root.bFirstScreen ? Primitive.BlendKey == FMenuRootView::BackdropKey : !IsHdRootPiece(Root, Primitive.BlendKey))
 			{
 				Backdrop->Latest.Primitives.push_back(Primitive);

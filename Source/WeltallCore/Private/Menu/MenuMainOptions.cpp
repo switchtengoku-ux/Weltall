@@ -434,6 +434,7 @@ namespace Weltall
 			{
 				DrawCursor((State.Row - State.Top + 1) * 2, 0, 0, 0);
 			}
+			Cursors[0].Quad.BlendKey = MenuBlendKey::Options + 0x50;
 			if (bFirst)
 			{
 				OpenWindow(ListWindow, 0x0C, 10, 0x124, 0x84, false, true, PiecesEntry, true);
@@ -935,6 +936,7 @@ namespace Weltall
 		const int32 LastTop = std::max(Count - FMenuOptionsScreen::Rows, 0);
 		const int32 Height = LastTop == 0 ? KnobFull : std::max(KnobFull * FMenuOptionsScreen::Rows / Count, KnobShortest);
 		DrawScrollKnob(KnobX, KnobY + (LastTop == 0 ? 0 : (KnobFull - Height) * State.Top / LastTop), Height);
+		ScrollKnob.Quad.BlendKey = MenuBlendKey::Options + 0x51;
 		Options.bShown = true;
 	}
 
@@ -1002,7 +1004,10 @@ namespace Weltall
 		{
 			return;
 		}
+		// Keyed, for a display that draws the screen in its own way to know them (FMenuOptionsView).
+		Options.Title.Quad.BlendKey = MenuBlendKey::Options;
 		AddProjected(Options.Title.Quad, true, PiecesEntry);
+		MenuBlendKey::Set(Options.Hints, MenuBlendKey::Options + 0x40);
 		AddLayered(Options.Hints);
 		AddLayered(Options.Cells);
 		if (Options.bPictureShown)
@@ -1017,12 +1022,16 @@ namespace Weltall
 		{
 			if (Options.RowShown[Slot])
 			{
+				Options.Labels[Slot].Quad.BlendKey = MenuBlendKey::Options + 0x10 + static_cast<uint32>(Slot);
+				Options.Values[Slot].Quad.BlendKey = MenuBlendKey::Options + 0x20 + static_cast<uint32>(Slot);
 				AddProjected(Options.Labels[Slot].Quad, true, PiecesEntry);
 				AddProjected(Options.Values[Slot].Quad, true, PiecesEntry);
 			}
 		}
+		uint32 HelpKey = MenuBlendKey::Options + 0x30;
 		for (FMenuLabel& Help : Options.Help)
 		{
+			Help.Quad.BlendKey = HelpKey++;
 			AddProjected(Help.Quad, true, PiecesEntry);
 		}
 	}

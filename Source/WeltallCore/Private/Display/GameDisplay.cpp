@@ -161,9 +161,9 @@ namespace Weltall
 		// A menu the field runs is drawn over the field's last picture, standing still, the title's mark part of it.
 		if (Game.Menus().Running() != nullptr && Menu.HasFrame())
 		{
-			// Under the HD first screen, the field's compass is left out: the panels lie where it stands.
+			// Under the HD first screen or options screen, the field's compass is left out: the panels lie where it stands.
 			FFieldRenderOptions Under = Options;
-			if (Menu.ShowsHdRoot(Options, HdPanels))
+			if (Menu.ShowsHdRoot(Options, HdPanels) || Menu.ShowsHdOptions(Options, HdPanels))
 			{
 				Under.Compass = ECompassPlacement::Off;
 			}

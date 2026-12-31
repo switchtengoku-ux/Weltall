@@ -90,6 +90,8 @@ namespace Weltall
 		constexpr uint32 Resources = 0x2000;
 		/** + piece: the commands' arc, its labels then its orbs (+ 0x80). */
 		constexpr uint32 Arc = 0x2100;
+		/** + piece: the options screen's title, its rows' labels (+ 0x10) and values (+ 0x20), its help (+ 0x30), page hints (+ 0x40), cursor and knob (+ 0x50). */
+		constexpr uint32 Options = 0x2200;
 
 		/** Keys First, First + 1... on the primitives, in order. */
 		inline void Set(std::vector<FMenuPrimitive>& Primitives, uint32 First)

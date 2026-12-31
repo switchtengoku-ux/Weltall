@@ -336,6 +336,8 @@ namespace Weltall
 		int32 DrawnSubCommand = 0xFF;
 		int32 SubCommandCount = 0;
 		FMenuArc Arc;
+		/** How far the layer has turned in as it opens or closes: 0 away, 1 open. */
+		float LayerOpenness() const;
 		/** The orbs RevealCommands has drawn so far, and whether it still reveals them: what a display that draws the arc anew follows. */
 		int32 CommandsRevealed = 0;
 		bool bRevealingCommands = false;

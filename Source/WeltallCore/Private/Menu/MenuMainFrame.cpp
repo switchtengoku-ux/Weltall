@@ -62,6 +62,7 @@ namespace Weltall
 		Table.TakeInto(Drawn.Primitives);
 		Drawn.Layer = Layer;
 		FillRootView();
+		FillOptionsView();
 		Drawn.Stores = {Flags[MenuFlag::Cards] != 0 && Files.Drawn != 0, Files.FirstStore, FSaveStore::StoreCount};
 		if (Options.bShown)
 		{

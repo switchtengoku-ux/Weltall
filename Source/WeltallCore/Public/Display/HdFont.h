@@ -46,6 +46,8 @@ namespace Weltall
 		/** Null for a face or a character the font does not have. */
 		WELTALLCORE_API const FGlyph* Glyph(int32 FaceIndex, uint32 CodePoint) const;
 		WELTALLCORE_API const FFace* Face(int32 FaceIndex) const;
+		/** Whether the face has every character of Text (UTF-8). */
+		WELTALLCORE_API bool Has(int32 FaceIndex, std::string_view Text) const;
 		/** How wide Text is drawn Pixels high, characters the font does not have taking no room. */
 		WELTALLCORE_API float Measure(int32 FaceIndex, float Pixels, std::string_view Text) const;
 		/**
